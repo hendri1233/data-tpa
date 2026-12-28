@@ -11,6 +11,9 @@ function gudang(tempat, nama) {
 }
 const simpanan = gudang('sessionStorage', 'token');
 const simpananLink = gudang('localStorage', 'link');
+const simpananData = gudang('localStorage', 'data');
+const simpananDaftar = gudang('localStorage', 'daftar');
+function uraikan(teks) { try { return JSON.parse(teks); } catch (e) { return null; } }
 
 /**
  * Kunci link pribadi ada di belakang tanda #, jadi tidak pernah terkirim ke GitHub.
@@ -134,28 +137,52 @@ function aksesHilang(g) {
 
 // Jawaban disimpan di latar, supaya operator tidak menunggu di setiap pertanyaan.
 // Bentuknya: { id_tpa: { profil: {...}, periksa: { id_ustadz: {...} } } }
-let tertunda = {}, mengirim = null;
+let tertunda = {}, sedangDikirim = {}, mengirim = null;
+// siap: selesai setelah percobaan masuk lewat link. perubahan: naik setiap kali operator mengubah data.
+let siap = Promise.resolve(), perubahan = 0, dataSegar = null;
 function tunda(bagian, isi) {
+  perubahan++;
   const t = tertunda[idUnit] = tertunda[idUnit] || { profil: {}, periksa: {} };
   Object.assign(t[bagian], isi);
+  ingatData();
   kirimLatar();
 }
 function kirim() {
   if (mengirim) return mengirim;
   const id = Object.keys(tertunda)[0];
-  if (!id) return Promise.resolve();
+  if (!id) return siap;
   const t = tertunda[id];
   delete tertunda[id];
+  sedangDikirim[id] = t;
   const periksa = Object.keys(t.periksa).map(function (k) { return t.periksa[k]; });
-  mengirim = (Object.keys(t.profil).length ? panggil('simpanProfil', [token, id, t.profil], true) : Promise.resolve())
+  mengirim = siap.then(function () { return Object.keys(t.profil).length ? panggil('simpanProfil', [token, id, t.profil], true) : true; })
     .then(function () { return periksa.length ? panggil('simpanPemeriksaan', [token, id, periksa], true) : true; })
-    .then(function () { mengirim = null; return kirim(); }, function (g) {
+    .then(function () {
       mengirim = null;
-      const baru = tertunda[id] || { profil: {}, periksa: {} };
-      tertunda[id] = { profil: Object.assign(t.profil, baru.profil), periksa: Object.assign(t.periksa, baru.periksa) };
+      sedangDikirim = {};
+      ingatData();
+      return kirim();
+    }, function (g) {
+      mengirim = null;
+      sedangDikirim = {};
+      tertunda[id] = satukan(t, tertunda[id]);
       throw g;
     });
   return mengirim;
+}
+function satukan(lama, baru) {
+  baru = baru || { profil: {}, periksa: {} };
+  return { profil: Object.assign({}, lama.profil, baru.profil), periksa: Object.assign({}, lama.periksa, baru.periksa) };
+}
+/**
+ * Mengingat data terakhir di HP pemegang link, supaya aplikasi langsung tampil saat dibuka lagi.
+ * Jawaban yang belum terkirim ikut disimpan, jadi tidak hilang walau aplikasi ditutup.
+ */
+function ingatData() {
+  if (!kunciLink || !unit.length) return;
+  const antre = Object.assign({}, tertunda);
+  Object.keys(sedangDikirim).forEach(function (id) { antre[id] = satukan(sedangDikirim[id], tertunda[id]); });
+  simpananData.pasang(JSON.stringify({ kunci: kunciLink, unit: unit, antre: antre }));
 }
 function kirimLatar() {
   kirim().then(function () { if (!el('pesan-ulang').hidden) pesan(''); }).catch(function (g) {
@@ -164,6 +191,7 @@ function kirimLatar() {
 }
 /** Untuk aksi yang mengembalikan data baru: kirim dulu jawaban yang tertunda supaya tidak tertimpa. */
 function kirimLalu(fungsi, isi) {
+  perubahan++;
   return kirim().then(function () { return panggil(fungsi, [token].concat(isi), true); });
 }
 el('pesan-ulang').addEventListener('click', function () { pesan('Menyimpan…', false, true); kirimLatar(); });
@@ -258,6 +286,8 @@ function pergi(ke, ganti) {
   gambar(ke);
 }
 function gambar(ke) {
+  if (dataSegar && !perubahan) terima(dataSegar);
+  dataSegar = null;
   posisi = ke;
   if (el('pesan-ulang').hidden) pesan('');
   if (ke.unit) idUnit = ke.unit;
@@ -265,19 +295,19 @@ function gambar(ke) {
   el('bar-maju').hidden = !maju;
   el('bar-maju').max = LANGKAH.length;
   el('bar-maju').value = (ke.i || 0) + 1;
-  el('bar-judul').textContent = maju ? 'Pertanyaan ' + (ke.i + 1) + ' dari ' + LANGKAH.length : 'Data TPA Aceh Tengah';
+  el('bar-judul').textContent = maju ? 'Pertanyaan ' + (ke.i + 1) + ' dari ' + LANGKAH.length : '';
   el('bar-kembali').hidden = !mundur(ke);
   el('tombol-keluar').hidden = !!kunciLink || !!mundur(ke);
   ({ beranda: gambarBeranda, langkah: gambarLangkah, ringkas: gambarRingkas, lapor: gambarLapor })[ke.layar](ke);
   tampil('layar-isi');
+  ingatData();
 }
 function tampil(id) {
   ['layar-memuat', 'layar-masuk', 'layar-isi'].forEach(function (x) { el(x).hidden = x !== id; });
-  el('bar').hidden = id === 'layar-memuat';
-  if (id !== 'layar-isi') {
-    el('bar-maju').hidden = el('bar-kembali').hidden = el('tombol-keluar').hidden = true;
-    el('bar-judul').textContent = 'Data TPA Aceh Tengah';
-  }
+  const berKop = id === 'layar-masuk' || (id === 'layar-isi' && posisi.layar !== 'langkah');
+  el('kop').hidden = !berKop;
+  el('bar').hidden = id !== 'layar-isi' || (berKop && el('bar-kembali').hidden && el('tombol-keluar').hidden);
+  if (id !== 'layar-isi') el('bar-maju').hidden = true;
   window.scrollTo(0, 0);
 }
 /** Layar sebelumnya untuk tombol Kembali, atau null di beranda. */
@@ -328,21 +358,31 @@ function lokal(isian, u) {
 // ---------- Masuk dengan kode ----------
 function keMasuk() {
   token = ''; unit = []; idUnit = ''; tertunda = {};
+  sedangDikirim = {}; perubahan = 0; dataSegar = null;
   simpanan.pasang('');
+  simpananData.pasang('');
   el('m-kode').value = '';
   if (daftar.length) return tampil('layar-masuk');
-  tampil('layar-memuat');
+  // Tampilkan daftar terakhir dulu, lalu perbarui di latar.
+  const lama = uraikan(simpananDaftar.ambil());
+  if (lama) pasangDaftar(lama); else tampil('layar-memuat');
   panggil('daftarTpa', [], true).then(function (d) {
-    daftar = d;
-    const kecamatan = Array.from(new Set(d.map(function (t) { return t.kecamatan; }))).sort();
-    isiPilihan(el('m-kecamatan'), 'Pilih kecamatan', kecamatan.map(function (k) { return [k, k]; }));
-    isiTpa();
-    tampil('layar-masuk');
-  }).catch(gagalMuat);
+    const teks = JSON.stringify(d);
+    if (lama && teks === JSON.stringify(lama)) return;
+    simpananDaftar.pasang(teks);
+    if (!lama || !el('m-kecamatan').value) pasangDaftar(d);
+  }).catch(function (g) { if (!lama) gagalMuat(g); });
+}
+function pasangDaftar(d) {
+  daftar = d;
+  const kecamatan = Array.from(new Set(d.map(function (t) { return t.kecamatan; }))).sort();
+  isiPilihan(el('m-kecamatan'), 'Pilih kecamatan', kecamatan.map(function (k) { return [k, k]; }));
+  isiTpa();
+  if (!unit.length) tampil('layar-masuk');
 }
 function gagalMuat(g) {
   el('memuat-teks').textContent = g.pesan + ' Tutup halaman ini, lalu tekan linknya sekali lagi.';
-  document.querySelector('.putar').hidden = true;
+  document.querySelector('.garis-muat').hidden = true;
 }
 function isiTpa() {
   const kec = el('m-kecamatan').value;
@@ -384,17 +424,25 @@ function sampul(judul, kecil, info, denganCentang) {
 function infoUnit(u) {
   return (u.no_unit ? 'Unit ' + u.no_unit : 'Belum ada no unit') + ' · Kecamatan ' + u.kecamatan;
 }
+/** Baris capaian di beranda: berapa bagian yang sudah lengkap. */
+function capaian(u) {
+  const sudah = LANGKAH.filter(function (L) { return nilaiBagian(u, L); }).length;
+  const garis = buat('span');
+  LANGKAH.forEach(function (_, i) { garis.append(buat('i', i < sudah ? 'sudah' : '')); });
+  return gabung(buat('div', 'capaian'), [buat('p', '', sudah + ' dari ' + LANGKAH.length + ' bagian sudah lengkap'), garis]);
+}
 function gambarBeranda() {
   const u = unit[0], satu = unit.length === 1;
   const mulai = function (id) { pergi({ layar: 'langkah', unit: id, i: 0 }); };
   const lihat = function (id) { pergi({ layar: 'ringkas', unit: id }); };
   const pernah = function (x) { return !!(x.jenis || x.kodeKampung || x.kepala_unit || x.hari || x.pukul || x.tempat); };
-  const lapor = tombol('Ada yang salah dengan tempat ini?', 'ringan', function () { pergi({ layar: 'lapor', unit: u.id }); });
+  const lapor = tombol('Laporkan kesalahan lain', 'ringan', function () { pergi({ layar: 'lapor', unit: u.id }); });
   let isi, bawah;
   if (satu) {
-    isi = [buat('h2', '', 'Mohon bantu periksa data ini'),
-      buat('p', '', 'Data lama kami mungkin sudah tidak sesuai. Bapak/Ibu cukup menjawab ' + LANGKAH.length + ' pertanyaan singkat.'),
-      buat('p', 'bantuan', 'Jawaban tersimpan sendiri. Boleh berhenti, lalu dilanjutkan kapan saja.')];
+    isi = [buat('h2', '', 'Mohon bantu periksa data ini')].concat(pernah(u)
+      ? [buat('p', 'bantuan', 'Jawaban sebelumnya sudah tersimpan.')]
+      : [buat('p', '', 'Data lama kami mungkin sudah tidak sesuai. Bapak/Ibu cukup menjawab ' + LANGKAH.length + ' pertanyaan singkat.'),
+        buat('p', 'bantuan', 'Jawaban tersimpan sendiri. Boleh berhenti, lalu dilanjutkan kapan saja.')]);
     bawah = pernah(u)
       ? [tombol('Lanjutkan', 'utama', function () { lihat(u.id); }), tombol('Periksa dari awal', '', function () { mulai(u.id); }), lapor]
       : [tombol('Mulai', 'utama', function () { mulai(u.id); }), lapor];
@@ -411,7 +459,9 @@ function gambarBeranda() {
     bawah = [];
   }
   pasang(isi, bawah);
-  el('layar-isi').prepend(sampul(u.nama || 'Nama belum tertulis', "Assalamu'alaikum", infoUnit(u)));
+  const s = sampul(u.nama || 'Nama belum tertulis', "Assalamu'alaikum", infoUnit(u));
+  if (satu && pernah(u)) s.append(capaian(u));
+  el('layar-isi').prepend(s);
 }
 
 // ---------- Pertanyaan ----------
@@ -698,14 +748,17 @@ function gambarLapor(ke) {
 }
 
 // ---------- Ringkasan ----------
+/** Isi satu bagian untuk ditampilkan, atau kosong bila belum diperiksa. */
+function nilaiBagian(u, L) {
+  if (L.k === 'kampung' && !u.kodeKampung) return '';
+  if (L.k !== 'ustadz') return tampilNilai(L.k, u);
+  const orang = aktif(u);
+  if (orang.some(belum)) return '';
+  return orang.length ? orang.length + ' orang: ' + orang.map(function (x) { return x.nama; }).join(', ') : 'Belum ada pengajar';
+}
 function gambarRingkas(ke) {
-  const u = kini(), orang = aktif(u);
-  const nilai = function (L) {
-    if (L.k === 'kampung' && !u.kodeKampung) return '';
-    if (L.k !== 'ustadz') return tampilNilai(L.k, u);
-    if (orang.some(belum)) return '';
-    return orang.length ? orang.length + ' orang: ' + orang.map(function (x) { return x.nama; }).join(', ') : 'Belum ada pengajar';
-  };
+  const u = kini();
+  const nilai = function (L) { return nilaiBagian(u, L); };
   const kurang = LANGKAH.filter(function (L) { return !nilai(L); });
   const lengkap = u.dikonfirmasi && !kurang.length;
   const ul = buat('ul');
@@ -744,16 +797,41 @@ function gambarRingkas(ke) {
 
 // ---------- Mulai ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-if (kunciLink) {
-  panggil('masukLink', [kunciLink], true).then(function (d) {
-    token = d.token;
-    terima(d.unit);
-    pergi(awal(), true);
-  }).catch(function (g) { if (!aksesHilang(g)) gagalMuat(g); });
-} else if ((token = simpanan.ambil())) {
+setTimeout(function () {
+  if (!el('layar-memuat').hidden && !document.querySelector('.garis-muat').hidden) el('memuat-teks').textContent = 'Sinyal sedang lambat. Mohon tunggu…';
+}, 6000);
+if (kunciLink) mulaiDariLink(); else if ((token = simpanan.ambil())) {
   panggil('ambilData', [token], true).then(function (d) { terima(d); pergi(awal(), true); })
     .catch(function (g) { if (!aksesHilang(g)) gagalMuat(g); });
 } else {
   keMasuk();
+}
+
+/** Tampilkan data terakhir dari HP dulu bila ada, lalu perbarui dari server di latar. */
+function mulaiDariLink() {
+  const lama = uraikan(simpananData.ambil());
+  if (lama && lama.kunci === kunciLink && Array.isArray(lama.unit) && lama.unit.length) {
+    tertunda = lama.antre || {};
+    terima(lama.unit);
+    pergi(awal(), true);
+  }
+  siap = panggil('masukLink', [kunciLink], true).then(function (d) {
+    token = d.token;
+    segarkan(d.unit);
+  }).catch(function (g) {
+    if (aksesHilang(g)) return;
+    unit.length ? pesan('Sinyal terganggu. Jawaban dikirim saat sinyal kembali.', true) : gagalMuat(g);
+  });
+  siap.then(function () { if (token && Object.keys(tertunda).length) kirimLatar(); });
+}
+/** Data baru dari server tidak boleh mengganggu pertanyaan yang sedang dijawab. */
+function segarkan(d) {
+  if (!unit.length) { terima(d); return pergi(awal(), true); }
+  if (perubahan) return;
+  if (sibuk || posisi.layar === 'langkah' || posisi.layar === 'lapor') { dataSegar = d; return; }
+  const sebelum = JSON.stringify(unit);
+  terima(d);
+  if (JSON.stringify(unit) === sebelum) return;
+  posisi.layar === 'beranda' ? pergi(awal(), true) : gambar(posisi);
 }
 })();

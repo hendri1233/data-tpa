@@ -6,9 +6,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#073d2b">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Pendataan TKA, TPA, dan TQA LPPTKA BKPRMI Kabupaten Aceh Tengah">
   <title>Data TPA Aceh Tengah</title>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="preload" href="huruf.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="gambar/ikon-192.png">
   <link rel="apple-touch-icon" href="gambar/ikon-180.png">
@@ -17,10 +20,16 @@
 <body>
 <div class="aplikasi">
   <div id="layar-memuat">
-    <svg class="lambang" viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="10" width="28" height="28"/><rect x="10" y="10" width="28" height="28" transform="rotate(45 24 24)"/><circle cx="24" cy="24" r="6"/></svg>
+    <div class="logo-besar"><img src="gambar/logo-bkprmi.webp" width="220" height="222" alt="Logo BKPRMI"><img src="gambar/logo-lpptka.webp" width="150" height="227" alt="Logo LPPTKA"></div>
     <p class="merek">Data TPA<br>Aceh Tengah</p>
     <p id="memuat-teks">Sedang membuka…</p>
-    <span class="putar" aria-hidden="true"></span>
+    <span class="garis-muat" aria-hidden="true"></span>
+  </div>
+
+  <div id="kop" hidden>
+    <img src="gambar/logo-bkprmi.webp" width="220" height="222" alt="Logo BKPRMI">
+    <p><strong>LPPTKA BKPRMI</strong>Kabupaten Aceh Tengah</p>
+    <img src="gambar/logo-lpptka.webp" width="150" height="227" alt="Logo LPPTKA">
   </div>
 
   <header id="bar" hidden>

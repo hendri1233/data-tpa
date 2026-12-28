@@ -1,0 +1,32 @@
+{
+  "name": "Data TPA Aceh Tengah",
+  "short_name": "Data TPA",
+  "description": "Pendataan TKA, TPA, dan TQA LPPTKA BKPRMI Kabupaten Aceh Tengah",
+  "lang": "id",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#073d2b",
+  "theme_color": "#073d2b",
+  "icons": [
+    {
+      "src": "gambar/ikon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "gambar/ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "gambar/ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

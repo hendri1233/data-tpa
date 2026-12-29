@@ -1,4 +1,5 @@
 @font-face { font-family: 'Plus Jakarta Sans'; src: url(huruf.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: Amiri; src: url(huruf-arab.woff2) format('woff2'); font-display: swap; }
 :root {
   /* Hijau tua diambil dari logo resmi. */
   --hijau: #07491a; --hijau-tua: #033c05; --hijau-muda: #e8f0e8; --emas: #c8a24c;
@@ -61,7 +62,7 @@ input:not([type=radio]):not([type=checkbox]), select, textarea { display: block;
 textarea { min-height: 110px; resize: vertical; }
 input:focus, select:focus, textarea:focus { border-color: var(--hijau); outline: 3px solid #cfe2d2; outline-offset: 0; }
 select:disabled { background: #e8ede9; color: var(--redup); }
-#m-kode { font-size: 27px; letter-spacing: 8px; }
+.pin input { font-size: 30px !important; font-weight: 700 !important; letter-spacing: 10px; text-align: center; }
 .bantuan { color: var(--redup); font-size: 18px; }
 .ikon { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 18px; border-radius: 18px; background: var(--hijau-muda); color: var(--hijau); }
 .ikon svg { width: 32px; }
@@ -81,6 +82,17 @@ select:disabled { background: #e8ede9; color: var(--redup); }
 .pilihan input:checked + span { border-color: var(--hijau); background: var(--hijau); color: #fff; }
 .pilihan input:focus-visible + span { outline: 3px solid #c98500; outline-offset: 2px; }
 .pilihan .saran span { border-color: #c98500; background: #fffaf0; }
+
+/* Halaman masuk: gapura dengan lengkung mihrab */
+.gapura { position: relative; padding: 18px 24px 74px; background: var(--hijau-tua) var(--pola) center top; color: #fff; text-align: center; }
+.gapura p { margin: 0; color: #dbe7db; font-size: 17px; }
+.gapura h1 { margin: 6px 0 2px; font-size: 29px; }
+.gapura .bismillah { color: #e6c878; font: 30px/1.7 Amiri, 'Noto Naskh Arabic', serif; overflow-wrap: normal; }
+.lengkung { position: absolute; left: 0; bottom: -1px; width: 100%; height: 64px; stroke: none; }
+.lengkung .isi { fill: var(--latar); }
+.lengkung .tepi { fill: none; stroke: var(--emas); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#form-masuk { padding-top: 6px; }
+.kartu-pin { margin: 8px 0 20px; padding: 24px 12px; border: 1.5px solid var(--emas); border-radius: 20px; background: #fff; box-shadow: var(--bayang); color: var(--hijau-tua); font-size: 42px; font-weight: 800; letter-spacing: 8px; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* Beranda */
 .sampul { margin: 4px 16px 0; padding: 26px 22px; border-radius: 24px; background: var(--hijau-tua) var(--pola) center; color: #fff; box-shadow: 0 14px 30px rgba(3, 50, 6, .22); }

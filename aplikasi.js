@@ -9,10 +9,10 @@ function gudang(tempat, nama) {
     pasang: function (v) { try { v ? window[tempat].setItem(nama, v) : window[tempat].removeItem(nama); } catch (e) {} },
   };
 }
-const simpanan = gudang('sessionStorage', 'token');
 const simpananLink = gudang('localStorage', 'link');
 const simpananData = gudang('localStorage', 'data');
 const simpananDaftar = gudang('localStorage', 'daftar');
+const simpananAkun = gudang('localStorage', 'akun');
 function uraikan(teks) { try { return JSON.parse(teks); } catch (e) { return null; } }
 
 /**
@@ -41,6 +41,7 @@ const IKON = {
   rumah: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6M2 21h20', topi: 'M2 9l10-5 10 5-10 5zM6 11.5V16c3 2.7 9 2.7 12 0v-4.5M22 9v6',
   peta: 'M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 100-5 2.500 2.500 0 000 5',
   orang: 'M12 12a4 4 0 100-8 4 4 0 000 8M4.500 21c.5-4 3.500-6 7.500-6s7 2 7.500 6', kalender: 'M4 6h16v15H4zM4 10.500h16M8 3v5M16 3v5M8 15h3',
+  kunci: 'M8 15a4.500 4.500 0 100-9 4.500 4.500 0 000 9M12.500 10.500H22v4M18 10.500v3',
   jam: 'M12 21a9 9 0 100-18 9 9 0 000 18M12 7v5l3.500 2', kubah: 'M12 2v3M5 21V12a7 7 0 0114 0v9M3 21h18M10 21v-4a2 2 0 014 0v4',
   banyak: 'M9 12a3.500 3.500 0 100-7 3.500 3.500 0 000 7M2.500 20c.4-3.500 3-5 6.500-5s6.100 1.500 6.500 5M16 5.300a3.500 3.500 0 010 6.400M18 15.300c2 .6 3.200 2.200 3.500 4.700',
 };
@@ -129,7 +130,6 @@ function aksi(tbl, kerja) {
 }
 function aksesHilang(g) {
   if (g.jenis !== 'SESI' && g.jenis !== 'LINK') return false;
-  if (g.jenis === 'LINK') { kunciLink = ''; simpananLink.pasang(''); }
   keMasuk();
   pesan(g.pesan, true);
   return true;
@@ -297,21 +297,21 @@ function gambar(ke) {
   el('bar-maju').value = (ke.i || 0) + 1;
   el('bar-judul').textContent = maju ? 'Pertanyaan ' + (ke.i + 1) + ' dari ' + LANGKAH.length : '';
   el('bar-kembali').hidden = !mundur(ke);
-  el('tombol-keluar').hidden = !!kunciLink || !!mundur(ke);
-  ({ beranda: gambarBeranda, langkah: gambarLangkah, ringkas: gambarRingkas, lapor: gambarLapor })[ke.layar](ke);
+  ({ beranda: gambarBeranda, langkah: gambarLangkah, ringkas: gambarRingkas, lapor: gambarLapor, akun: gambarAkun })[ke.layar](ke);
   tampil('layar-isi');
   ingatData();
 }
 function tampil(id) {
   ['layar-memuat', 'layar-masuk', 'layar-isi'].forEach(function (x) { el(x).hidden = x !== id; });
-  const berKop = id === 'layar-masuk' || (id === 'layar-isi' && posisi.layar !== 'langkah');
+  const berKop = id === 'layar-masuk' || (id === 'layar-isi' && posisi.layar !== 'langkah' && posisi.layar !== 'masuk');
   el('kop').hidden = !berKop;
-  el('bar').hidden = id !== 'layar-isi' || (berKop && el('bar-kembali').hidden && el('tombol-keluar').hidden);
+  el('bar').hidden = id !== 'layar-isi' || (berKop && el('bar-kembali').hidden);
   if (id !== 'layar-isi') el('bar-maju').hidden = true;
   window.scrollTo(0, 0);
 }
 /** Layar sebelumnya untuk tombol Kembali, atau null di beranda. */
 function mundur(ke) {
+  if (ke.layar === 'akun') return awal();
   if (ke.layar === 'langkah') {
     if (ke.orang) return { layar: 'langkah', unit: idUnit, i: ke.i, ubah: ke.ubah, semua: true };
     if (ke.ubah) return { layar: 'ringkas', unit: idUnit };
@@ -320,9 +320,14 @@ function mundur(ke) {
   if (ke.layar === 'lapor') return ke.dari || { layar: 'beranda' };
   return ke.layar === 'ringkas' ? (unit.length > 1 || !kini().dikonfirmasi ? { layar: 'beranda' } : null) : null;
 }
-el('bar-kembali').addEventListener('click', function () { if (!sibuk) pergi(mundur(posisi)); });
+el('bar-kembali').addEventListener('click', function () {
+  if (sibuk) return;
+  if (posisi.layar === 'masuk') { pesan(''); tampil('layar-masuk'); } else pergi(mundur(posisi));
+});
 window.addEventListener('popstate', function (e) {
-  if (unit.length && !sibuk) gambar(e.state && e.state.layar ? e.state : awal());
+  if (sibuk) return;
+  if (unit.length) gambar(e.state && e.state.layar && e.state.layar !== 'masuk' ? e.state : awal());
+  else if (daftar.length) { pesan(''); tampil('layar-masuk'); }
 });
 
 function awal() {
@@ -355,13 +360,13 @@ function lokal(isian, u) {
   return o;
 }
 
-// ---------- Masuk dengan kode ----------
+// ---------- Masuk dengan nomor HP ----------
 function keMasuk() {
   token = ''; unit = []; idUnit = ''; tertunda = {};
   sedangDikirim = {}; perubahan = 0; dataSegar = null;
-  simpanan.pasang('');
-  simpananData.pasang('');
-  el('m-kode').value = '';
+  [simpananData, simpananLink, simpananAkun].forEach(function (s) { s.pasang(''); });
+  kunciLink = '';
+  siap = Promise.resolve();
   if (daftar.length) return tampil('layar-masuk');
   // Tampilkan daftar terakhir dulu, lalu perbarui di latar.
   const lama = uraikan(simpananDaftar.ambil());
@@ -396,25 +401,96 @@ function isiTpa() {
 el('m-kecamatan').addEventListener('change', isiTpa);
 el('form-masuk').addEventListener('submit', function (ev) {
   ev.preventDefault();
-  const id = el('m-tpa').value, kode = el('m-kode').value.trim();
+  const id = el('m-tpa').value, hp = polosNomor(el('m-hp').value);
   if (!id) return pesan('Pilih kecamatan dan tempat mengaji dulu.', true);
-  if (!/^\d{6}$/.test(kode)) return pesan('Kode akses terdiri dari 6 angka.', true);
+  if (!hp) return pesan('Nomor HP belum benar. Contoh: 0812 3456 7890.', true);
+  const tpa = daftar.find(function (t) { return t.id === id; });
   aksi(ev.target.querySelector('.utama'), function () {
-    return panggil('masuk', [id, kode], false).then(function (r) {
-      token = r.token;
-      simpanan.pasang(token);
-      return panggil('ambilData', [token], true);
-    }).then(function (d) { terima(d); pergi(awal(), true); });
-  });
-});
-el('tombol-keluar').addEventListener('click', function (ev) {
-  aksi(ev.currentTarget, function () {
-    return kirim().then(function () {
-      panggil('keluar', [token], true).catch(function () {});
-      keMasuk();
+    return panggil('masukNomor', [id, hp], true).then(function (r) {
+      r.tahap === 'PIN' ? tanyaPin(tpa, hp) : setujuDaftar(tpa, hp);
     });
   });
 });
+/** Sama dengan rapikanNomor_ di server. Kosong bila nomornya tidak benar. */
+function polosNomor(v) {
+  const hp = v.replace(/[^\d]/g, '').replace(/^(?:00)?62/, '0').replace(/^8/, '08');
+  return /^08\d{8,11}$/.test(hp) ? hp : '';
+}
+function tulisNomor(hp) { return hp.replace(/^(\d{4})(\d{4})(\d+)$/, '$1 $2 $3'); }
+
+function layarMasuk(isi, bawah, saatKirim) {
+  posisi = { layar: 'masuk' };
+  history.pushState(posisi, '');
+  el('bar-kembali').hidden = false;
+  el('bar-judul').textContent = '';
+  pasang(isi, bawah, saatKirim);
+  tampil('layar-isi');
+}
+function setujuDaftar(tpa, hp) {
+  const kunciUlang = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  const ya = tombol('Ya, benar', 'utama');
+  layarMasuk([buat('h2', '', 'Apakah ini tempat mengaji Bapak/Ibu?'),
+    kartu(tpa.nama || 'Nama belum tertulis', (tpa.kampung ? tpa.kampung + ', ' : '') + 'Kecamatan ' + tpa.kecamatan + (tpa.no_unit ? ', unit ' + tpa.no_unit : '')),
+    kartu(tulisNomor(hp), 'Nomor HP Bapak/Ibu'),
+    buat('p', 'bantuan', 'Setelah ini, hanya nomor tersebut yang bisa membuka data ini.')],
+  [ya, tombol('Bukan, pilih lagi', '', function () { history.back(); })], function () {
+    aksi(ya, function () {
+      return panggil('masukNomor', [tpa.id, hp, '', true, kunciUlang], true).then(function (r) {
+        if (r.tahap === 'PIN') return tanyaPin(tpa, hp);
+        berhasilMasuk(r, hp, r.pin);
+        tampilPin(r.pin);
+      });
+    });
+  });
+}
+function tanyaPin(tpa, hp) {
+  const pin = isianTeks('PIN 6 angka', '', 6), ya = tombol('Masuk', 'utama');
+  pin.className = 'pin';
+  pin.querySelector('input').inputMode = 'numeric';
+  layarMasuk([ikon('kunci'), buat('h2', '', 'Masukkan PIN'), kartu(tpa.nama || 'Nama belum tertulis', tulisNomor(hp)), pin,
+    buat('p', 'bantuan', 'Lupa PIN? Hubungi admin kecamatan atau kabupaten.')], [ya], function () {
+    if (!/^\d{6}$/.test(pin.nilai())) return salahIsi('PIN terdiri dari 6 angka.');
+    aksi(ya, function () {
+      return panggil('masukNomor', [tpa.id, hp, pin.nilai()], true).then(function (r) {
+        berhasilMasuk(r, hp, pin.nilai());
+        pergi(awal(), true);
+      });
+    });
+  });
+}
+/** HP ini diingat, jadi berikutnya langsung masuk seperti lewat link pribadi. */
+function berhasilMasuk(r, hp, pin) {
+  token = r.token;
+  kunciLink = r.kunci;
+  simpananLink.pasang(kunciLink);
+  simpananAkun.pasang(JSON.stringify({ hp: hp, pin: pin }));
+  terima(r.unit);
+  ingatData();
+}
+function tampilPin(pin) {
+  layarMasuk([ikon('kunci'), buat('h2', '', 'Alhamdulillah, sudah terdaftar'), buat('p', '', 'Ini PIN Bapak/Ibu. Mohon dicatat:'),
+    buat('div', 'kartu-pin', pin),
+    buat('p', 'bantuan', 'PIN hanya diperlukan bila ganti HP. Di HP ini, Bapak/Ibu akan langsung masuk.')],
+  [tombol('Sudah dicatat, lanjut', 'utama')], function () { pergi(awal(), true); });
+  el('bar-kembali').hidden = true;
+}
+
+/** Nomor, PIN, dan tombol keluar. */
+function gambarAkun() {
+  const akun = uraikan(simpananAkun.ambil());
+  const keluar = tombol('Keluar dari HP ini', '', function () {
+    if (!confirm(akun ? 'Keluar? Untuk masuk lagi perlu nomor HP dan PIN.' : 'Keluar? Untuk masuk lagi, tekan link dari WhatsApp.')) return;
+    aksi(keluar, function () {
+      return kirim().then(function () {
+        if (token) panggil('keluar', [token], true).catch(function () {});
+        keMasuk();
+      });
+    });
+  });
+  pasang(akun ? [buat('h2', '', 'Nomor dan PIN saya'), kartu(tulisNomor(akun.hp), 'Nomor HP terdaftar'), buat('div', 'kartu-pin', akun.pin),
+    buat('p', 'bantuan', 'PIN diperlukan bila ganti HP. Jangan berikan ke orang lain.')]
+    : [buat('h2', '', 'Akun saya'), buat('p', 'bantuan', 'HP ini masuk lewat link dari WhatsApp.')], [keluar]);
+}
 
 // ---------- Beranda ----------
 function sampul(judul, kecil, info, denganCentang) {
@@ -433,6 +509,7 @@ function capaian(u) {
 }
 function gambarBeranda() {
   const u = unit[0], satu = unit.length === 1;
+  const akunSaya = tombol('Nomor dan PIN saya', 'ringan', function () { pergi({ layar: 'akun' }); });
   const mulai = function (id) { pergi({ layar: 'langkah', unit: id, i: 0 }); };
   const lihat = function (id) { pergi({ layar: 'ringkas', unit: id }); };
   const pernah = function (x) { return !!(x.jenis || x.kodeKampung || x.kepala_unit || x.hari || x.pukul || x.tempat); };
@@ -442,7 +519,7 @@ function gambarBeranda() {
     isi = [buat('h2', '', 'Mohon bantu periksa data ini')].concat(pernah(u)
       ? [buat('p', 'bantuan', 'Jawaban sebelumnya sudah tersimpan.')]
       : [buat('p', '', 'Data lama kami mungkin sudah tidak sesuai. Bapak/Ibu cukup menjawab ' + LANGKAH.length + ' pertanyaan singkat.'),
-        buat('p', 'bantuan', 'Jawaban tersimpan sendiri. Boleh berhenti, lalu dilanjutkan kapan saja.')]);
+        buat('p', 'bantuan', 'Jawaban tersimpan sendiri. Boleh berhenti, lalu dilanjutkan kapan saja.')]).concat(akunSaya);
     bawah = pernah(u)
       ? [tombol('Lanjutkan', 'utama', function () { lihat(u.id); }), tombol('Periksa dari awal', '', function () { mulai(u.id); }), lapor]
       : [tombol('Mulai', 'utama', function () { mulai(u.id); }), lapor];
@@ -456,7 +533,7 @@ function gambarBeranda() {
       }, namaUnit(x))]));
     });
     isi = [buat('h2', '', 'Mohon periksa ' + unit.length + ' tempat mengaji ini'), ul];
-    bawah = [];
+    bawah = [akunSaya];
   }
   pasang(isi, bawah);
   const s = sampul(u.nama || 'Nama belum tertulis', "Assalamu'alaikum", infoUnit(u));
@@ -775,6 +852,7 @@ function gambarRingkas(ke) {
   isi.push(ul);
   if (kurang.length) isi.push(buat('p', 'bantuan', 'Belum tahu jawabannya? Tidak apa-apa. Yang sudah diisi tersimpan. Buka link ini lagi kapan saja.'));
   isi.push(lapor);
+  if (unit.length === 1 && u.dikonfirmasi) isi.push(tombol('Nomor dan PIN saya', 'ringan', function () { pergi({ layar: 'akun' }); }));
   if (!u.dikonfirmasi && !kurang.length) {
     const b = tombol('Ya, semua benar. Kirim', 'utama', function () {
       aksi(b, function () {
@@ -800,12 +878,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 setTimeout(function () {
   if (!el('layar-memuat').hidden && !document.querySelector('.garis-muat').hidden) el('memuat-teks').textContent = 'Sinyal sedang lambat. Mohon tunggu…';
 }, 6000);
-if (kunciLink) mulaiDariLink(); else if ((token = simpanan.ambil())) {
-  panggil('ambilData', [token], true).then(function (d) { terima(d); pergi(awal(), true); })
-    .catch(function (g) { if (!aksesHilang(g)) gagalMuat(g); });
-} else {
-  keMasuk();
-}
+if (kunciLink) mulaiDariLink(); else keMasuk();
 
 /** Tampilkan data terakhir dari HP dulu bila ada, lalu perbarui dari server di latar. */
 function mulaiDariLink() {

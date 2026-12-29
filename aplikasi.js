@@ -29,20 +29,15 @@ function bacaLink() {
   if (simpananLink.ambil() === kunci) history.replaceState(null, '', location.pathname);
   return kunci;
 }
-/** Link admin kecamatan memakai #s=. Isinya {kunci, perangkat}. Link operator (#k=) yang baru ditekan didahulukan. */
+/** HP admin kecamatan yang diingat: {kunci}. Link operator (#k=) yang baru ditekan didahulukan. */
 function bacaKecamatan() {
-  if (/^#k=/.test(location.hash)) return null;
-  const lama = uraikan(simpananKec.ambil()), dari = /^#s=(.*)$/.exec(location.hash);
-  if (!dari) return lama;
-  const k = lama && lama.kunci === dari[1] ? lama : { kunci: dari[1] };
-  simpananKec.pasang(JSON.stringify({ kunci: k.kunci, perangkat: k.perangkat }));
-  if (simpananKec.ambil()) history.replaceState(null, '', location.pathname);
-  return k;
+  const k = /^#k=/.test(location.hash) ? null : uraikan(simpananKec.ambil());
+  return k && k.kunci ? { kunci: k.kunci } : null;
 }
 // kec: hanya terisi bila yang masuk admin kecamatan. Tambahannya: data, segar, asal.
 let kec = bacaKecamatan();
 let kunciLink = kec ? '' : bacaLink();
-window.addEventListener('hashchange', function () { if (/^#[ks]=/.test(location.hash)) location.reload(); });
+window.addEventListener('hashchange', function () { if (/^#(k=|admin$)/.test(location.hash)) location.reload(); });
 const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const JENIS = [['TKA', 'TKA', 'Usia 4 sampai 7 tahun'], ['TPA', 'TPA', 'Usia 8 sampai 12 tahun'], ['TQA', 'TQA', 'Usia 13 sampai 15 tahun']];
 const JK = [['PA', 'Laki-laki'], ['PI', 'Perempuan']];
@@ -116,7 +111,7 @@ function panggil(fungsi, isi, amanDiulang) {
       kirimPermintaan(fungsi, isi).then(function (r) {
         if (r.ok) return selesai(r.data);
         if (r.jenis === 'SIBUK') return ulang(r);
-        if (r.jenis === 'SESI' && (kunciLink || (kec && kec.perangkat)) && !sudahMasukLagi) {
+        if (r.jenis === 'SESI' && (kunciLink || kec) && !sudahMasukLagi) {
           sudahMasukLagi = true;
           return masukUlang().then(function (d) {
             token = isi[0] = d.token;
@@ -133,7 +128,7 @@ function panggil(fungsi, isi, amanDiulang) {
 }
 
 function masukUlang() {
-  return kec ? panggil('masukKecamatan', [kec.kunci, '', kec.perangkat], true) : panggil('masukLink', [kunciLink], true);
+  return kec ? panggil('masukKecamatan', [kec.kunci], true) : panggil('masukLink', [kunciLink], true);
 }
 
 /** Menjalankan satu aksi: tombol dimatikan selama menunggu, lalu galat ditampilkan. */
@@ -365,12 +360,12 @@ function mundur(ke) {
 }
 el('bar-kembali').addEventListener('click', function () {
   if (sibuk) return;
-  if (posisi.layar === 'masuk') { pesan(''); tampil('layar-masuk'); } else pergi(mundur(posisi));
+  if (posisi.layar === 'masuk') keFormMasuk(); else pergi(mundur(posisi));
 });
 window.addEventListener('popstate', function (e) {
   if (sibuk) return;
   if (unit.length || (kec && kec.data)) gambar(e.state && e.state.layar && e.state.layar !== 'masuk' ? e.state : awal());
-  else if (daftar.length) { pesan(''); tampil('layar-masuk'); }
+  else keFormMasuk();
 });
 
 function awal() {
@@ -414,10 +409,17 @@ function lokal(isian, u) {
 }
 
 // ---------- Masuk dengan nomor HP ----------
+function keFormMasuk() {
+  pesan('');
+  posisi = {};
+  tampil(daftar.length ? 'layar-masuk' : 'layar-memuat');
+}
+el('m-admin').addEventListener('click', function () { if (!sibuk) { pesan(''); masukAdmin(); } });
 function keMasuk() {
   token = ''; unit = []; idUnit = ''; tertunda = {};
   sedangDikirim = {}; perubahan = 0; dataSegar = null;
   kec = null;
+  posisi = {};
   [simpananData, simpananLink, simpananAkun, simpananKec, simpananDataKec].forEach(function (s) { s.pasang(''); });
   kunciLink = '';
   siap = Promise.resolve();
@@ -437,7 +439,7 @@ function pasangDaftar(d) {
   const kecamatan = Array.from(new Set(d.map(function (t) { return t.kecamatan; }))).sort();
   isiPilihan(el('m-kecamatan'), 'Pilih kecamatan', kecamatan.map(function (k) { return [k, k]; }));
   isiTpa();
-  if (!unit.length) tampil('layar-masuk');
+  if (!unit.length && posisi.layar !== 'masuk') tampil('layar-masuk');
 }
 function gagalMuat(g) {
   el('memuat-teks').textContent = g.pesan + ' Tutup halaman ini, lalu tekan linknya sekali lagi.';
@@ -1112,7 +1114,7 @@ function kecAwal() {
   const ket = [[cek.pendaftar.length, 'pendaftar baru'], [cek.usulan.length, 'usulan'], [cek.koreksi.length, 'laporan']]
     .filter(function (x) { return x[0]; }).map(function (x) { return x.join(' '); }).join(', ');
   const keluar = tombol('Keluar dari HP ini', 'ringan', function () {
-    if (!confirm('Keluar? Untuk masuk lagi perlu link dan kode.')) return;
+    if (!confirm('Keluar? Untuk masuk lagi perlu nomor HP dan password.')) return;
     aksi(keluar, function () {
       return kirim().then(function () {
         if (token) panggil('keluar', [token], true).catch(function () {});
@@ -1338,7 +1340,6 @@ function kecRiwayat() {
 }
 
 function mulaiKecamatan() {
-  if (!kec.perangkat) return tanyaKode();
   const lama = uraikan(simpananDataKec.ambil());
   if (lama && lama.kunci === kec.kunci && lama.data) {
     tertunda = lama.antre || {};
@@ -1355,27 +1356,35 @@ function mulaiKecamatan() {
   });
   siap.then(function () { if (token && Object.keys(tertunda).length) kirimLatar(); });
 }
-/** Kode hanya diminta sekali di setiap HP. */
-function tanyaKode() {
-  const nama = (/^KEC-([A-Za-z]+)-/.exec(kec.kunci) || ['', ''])[1].replace(/([a-z])([A-Z])/g, '$1 $2');
-  const kode = isianTeks('Kode 6 angka', '', 6), ya = tombol('Masuk', 'utama');
-  kode.className = 'pin';
-  kode.querySelector('input').inputMode = 'numeric';
-  posisi = { layar: 'masuk' };
-  el('bar-judul').textContent = '';
-  pasang([ikon('kunci'), buat('h2', '', 'Masukkan kode'), kartu('Kecamatan ' + nama, 'Admin kecamatan'), kode,
-    buat('p', 'bantuan', 'Kode diberikan admin kabupaten, dan hanya diminta sekali di HP ini.')], [ya], function () {
-    if (!/^\d{6}$/.test(kode.nilai())) return salahIsi('Kode terdiri dari 6 angka.');
+/** Admin kecamatan cukup masuk sekali. Sesudah itu HP diingat. */
+function masukAdmin() {
+  const hp = isianTeks('Nomor HP', '', 20), sandi = isianTeks('Password', '', 64), ya = tombol('Masuk', 'utama');
+  const iHp = hp.querySelector('input'), iSandi = sandi.querySelector('input');
+  iHp.type = 'tel';
+  iHp.placeholder = '0812 3456 7890';
+  iHp.autocomplete = 'username';
+  iSandi.type = 'password';
+  iSandi.autocomplete = 'current-password';
+  const lihat = tombol('Lihat password', 'ringan', function () {
+    const buka = iSandi.type === 'password';
+    iSandi.type = buka ? 'text' : 'password';
+    lihat.textContent = buka ? 'Sembunyikan password' : 'Lihat password';
+  });
+  layarMasuk([ikon('kunci'), buat('h2', '', 'Masuk admin kecamatan'), hp, sandi, lihat,
+    buat('p', 'bantuan', 'Lupa password? Hubungi admin kabupaten.')], [ya], function () {
+    const nomor = polosNomor(hp.nilai());
+    if (!nomor) return salahIsi('Nomor HP belum benar. Contoh: 0812 3456 7890.');
+    if (!sandi.nilai()) return salahIsi('Tulis passwordnya dulu.');
     aksi(ya, function () {
-      return panggil('masukKecamatan', [kec.kunci, kode.nilai()], true).then(function (d) {
+      return panggil('masukAdmin', [nomor, sandi.nilai()], true).then(function (d) {
         token = d.token;
-        kec.perangkat = d.perangkat;
-        simpananKec.pasang(JSON.stringify({ kunci: kec.kunci, perangkat: kec.perangkat }));
+        kec = { kunci: d.kunci };
+        kunciLink = '';
+        simpananKec.pasang(JSON.stringify(kec));
         terimaKec(d.data, perubahan);
       });
     });
   });
-  tampil('layar-isi');
 }
 /** Data baru hanya dipasang bila tidak ada perubahan yang belum terkirim dan tidak sedang mengisi. */
 function terimaKec(d, cap) {
@@ -1405,7 +1414,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 setTimeout(function () {
   if (!el('layar-memuat').hidden && !document.querySelector('.garis-muat').hidden) el('memuat-teks').textContent = 'Sinyal sedang lambat. Mohon tunggu…';
 }, 6000);
-if (kec) mulaiKecamatan(); else if (kunciLink) mulaiDariLink(); else keMasuk();
+if (kec) mulaiKecamatan(); else if (location.hash === '#admin') { history.replaceState(null, '', location.pathname); keMasuk(); masukAdmin(); } else if (kunciLink) mulaiDariLink(); else keMasuk();
 
 /** Tampilkan data terakhir dari HP dulu bila ada, lalu perbarui dari server di latar. */
 function mulaiDariLink() {

@@ -91,7 +91,8 @@ select:disabled { background: #e8ede9; color: var(--redup); }
 .lengkung { position: absolute; left: 0; bottom: -1px; width: 100%; height: 64px; stroke: none; }
 .lengkung .isi { fill: var(--latar); }
 .lengkung .tepi { fill: none; stroke: var(--emas); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-#form-masuk { padding-top: 6px; }
+#form-masuk { flex: none; padding-top: 6px; }
+#m-admin { margin-bottom: 14px; }
 .kartu-pin { margin: 8px 0 20px; padding: 24px 12px; border: 1.5px solid var(--emas); border-radius: 20px; background: #fff; box-shadow: var(--bayang); color: var(--hijau-tua); font-size: 42px; font-weight: 800; letter-spacing: 8px; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
 
 fieldset { margin: 0 0 14px; padding: 16px 16px 0; border: 1px solid var(--garis); border-radius: 20px; background: #fff; box-shadow: var(--bayang); min-width: 0; }

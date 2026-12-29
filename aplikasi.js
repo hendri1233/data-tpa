@@ -30,17 +30,19 @@ function bacaLink() {
 let kunciLink = bacaLink();
 window.addEventListener('hashchange', function () { if (/^#k=/.test(location.hash)) location.reload(); });
 const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-const JENIS = [['TKA', 'Usia TK, sekitar 4 sampai 6 tahun'], ['TPA', 'Usia SD, sekitar 7 sampai 12 tahun'], ['TQA', 'Lanjutan, di atas 12 tahun']];
+const JENIS = [['TKA', 'TKA', 'Usia 4 sampai 7 tahun'], ['TPA', 'TPA', 'Usia 8 sampai 12 tahun'], ['TQA', 'TQA', 'Usia 13 sampai 15 tahun']];
 const JK = [['PA', 'Laki-laki'], ['PI', 'Perempuan']];
 const SALAH = [
-  ['TUTUP', 'Tempat mengaji ini sudah tutup'], ['KECAMATAN', 'Kecamatannya salah', 'Kecamatan yang benar apa?'],
-  ['NO_UNIT', 'Nomor unitnya salah', 'Nomor unit yang benar berapa?'],
-  ['GANDA', 'Tercatat dua kali', 'Sama dengan tempat mengaji yang mana?'], ['LAIN', 'Kesalahan lain', 'Apa yang salah?'],
+  ['TUTUP', 'Tempat mengaji ini sudah tutup'], ['KECAMATAN', 'Kecamatannya salah', 'Mohon tuliskan kecamatan yang benar'],
+  ['NO_UNIT', 'Nomor unitnya salah', 'Mohon tuliskan nomor unit yang benar'],
+  ['GANDA', 'Tercatat dua kali', 'Mohon tuliskan nama tempat mengaji yang sama'], ['LAIN', 'Kesalahan lain', 'Mohon jelaskan kesalahannya'],
 ];
 const IKON = {
   rumah: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6M2 21h20', topi: 'M2 9l10-5 10 5-10 5zM6 11.5V16c3 2.7 9 2.7 12 0v-4.5M22 9v6',
   peta: 'M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 100-5 2.500 2.500 0 000 5',
   orang: 'M12 12a4 4 0 100-8 4 4 0 000 8M4.500 21c.5-4 3.500-6 7.500-6s7 2 7.500 6', kalender: 'M4 6h16v15H4zM4 10.500h16M8 3v5M16 3v5M8 15h3',
+  santri: 'M8 11a3 3 0 100-6 3 3 0 000 6M16 11a3 3 0 100-6 3 3 0 000 6M2.500 19c.3-3 2.500-5 5.500-5 1.700 0 3 .6 4 1.700 1-1.100 2.300-1.700 4-1.700 3 0 5.200 2 5.500 5',
+  kamera: 'M4 8h4l1.500-3h5L16 8h4v11H4zM12 16.500a3.300 3.300 0 100-6.600 3.300 3.300 0 000 6.600',
   kunci: 'M8 15a4.500 4.500 0 100-9 4.500 4.500 0 000 9M12.500 10.500H22v4M18 10.500v3',
   jam: 'M12 21a9 9 0 100-18 9 9 0 000 18M12 7v5l3.500 2', kubah: 'M12 2v3M5 21V12a7 7 0 0114 0v9M3 21h18M10 21v-4a2 2 0 014 0v4',
   banyak: 'M9 12a3.500 3.500 0 100-7 3.500 3.500 0 000 7M2.500 20c.4-3.500 3-5 6.500-5s6.100 1.500 6.500 5M16 5.300a3.500 3.500 0 010 6.400M18 15.300c2 .6 3.200 2.200 3.500 4.700',
@@ -48,16 +50,19 @@ const IKON = {
 
 /** Urutan pertanyaan. "cek" dipakai bila data sudah ada, "tanya" bila kosong atau diperbaiki. */
 const LANGKAH = [
-  { k: 'nama', ikon: 'rumah', label: 'Nama', cek: 'Apakah nama ini sudah benar?', tanya: 'Apa nama tempat mengaji ini?', maks: 100 },
-  { k: 'jenis', ikon: 'topi', label: 'Jenis', cek: 'Apakah jenisnya sudah benar?', tanya: 'Santrinya usia berapa?' },
-  { k: 'kampung', ikon: 'peta', label: 'Kampung', cek: 'Apakah kampungnya sudah benar?', tanya: 'Di kampung apa?' },
-  { k: 'tempat', ikon: 'kubah', label: 'Tempat', cek: 'Apakah tempatnya sudah benar?', tanya: 'Mengajinya di mana?', bantu: 'Contoh: Masjid Al Fitrah, Menasah, atau rumah Tgk. Ahmad.', maks: 150 },
-  { k: 'kepala_unit', ikon: 'orang', label: 'Kepala unit', cek: 'Apakah kepala unitnya sudah benar?', tanya: 'Siapa nama kepala unit?', bantu: 'Kepala unit adalah pemimpin tempat mengaji ini.', maks: 100 },
-  { k: 'hari', ikon: 'kalender', label: 'Hari belajar', cek: 'Apakah hari belajarnya sudah benar?', tanya: 'Hari apa saja santri belajar?', bantu: 'Tekan semua hari yang ada pengajian.' },
-  { k: 'pukul', ikon: 'jam', label: 'Jam belajar', cek: 'Apakah jam belajarnya sudah benar?', tanya: 'Jam berapa santri belajar?' },
-  { k: 'ustadz', ikon: 'banyak', label: 'Pengajar' },
+  { k: 'nama', ikon: 'rumah', label: 'Nama', cek: 'Apakah nama tempat mengaji ini sudah benar?', tanya: 'Apakah nama tempat mengaji Ustadz/ah?', maks: 100 },
+  { k: 'kampung', ikon: 'peta', label: 'Kampung', cek: 'Apakah kampungnya sudah benar?', tanya: 'Di kampung manakah tempat mengaji Ustadz/ah berada?' },
+  { k: 'tempat', ikon: 'kubah', label: 'Tempat', cek: 'Apakah tempatnya sudah benar?', tanya: 'Di manakah kegiatan mengaji dilaksanakan?', bantu: 'Contoh: Masjid Al Fitrah, Menasah, atau rumah Tgk. Ahmad.', maks: 150 },
+  { k: 'kepala_unit', ikon: 'orang', label: 'Kepala unit', cek: 'Apakah nama kepala unitnya sudah benar?', tanya: 'Siapakah nama kepala unitnya?', bantu: 'Kepala unit adalah pemimpin tempat mengaji ini.', maks: 100 },
+  { k: 'hari', ikon: 'kalender', label: 'Hari belajar', cek: 'Apakah hari belajarnya sudah benar?', tanya: 'Hari apa sajakah santri belajar?', bantu: 'Tekan semua hari yang ada pengajian.' },
+  { k: 'pukul', ikon: 'jam', label: 'Jam belajar', cek: 'Apakah jam belajarnya sudah benar?', tanya: 'Pukul berapakah santri belajar?' },
+  { k: 'jenis', ikon: 'topi', label: 'Tingkat santri', cek: 'Apakah tingkat santrinya sudah benar?', tanya: 'Tingkat santri apa sajakah yang diajarkan?', bantu: 'Boleh memilih lebih dari satu.' },
+  { k: 'santri', ikon: 'santri', label: 'Jumlah santri', cek: 'Apakah jumlah santrinya sudah benar?', tanya: 'Berapakah jumlah santri saat ini?', bantu: 'Tulis 0 bila tidak ada.' },
+  { k: 'ustadz', ikon: 'banyak', label: 'Ustadz/ah' },
+  { k: 'foto', ikon: 'kamera', label: 'Foto pembelajaran', opsional: true },
 ];
-const KE_USTADZ = LANGKAH.length - 1;
+const KE_USTADZ = LANGKAH.findIndex(function (L) { return L.k === 'ustadz'; });
+const WAJIB = LANGKAH.filter(function (L) { return !L.opsional; });
 
 let token = '', daftar = [], unit = [], idUnit = '', sibuk = false, posisi = {};
 
@@ -65,7 +70,7 @@ let token = '', daftar = [], unit = [], idUnit = '', sibuk = false, posisi = {};
 /** Satu permintaan ke Apps Script. text/plain dipakai supaya browser tidak mengirim permintaan izin tambahan. */
 function kirimPermintaan(fungsi, isi) {
   const batas = new AbortController();
-  const waktu = setTimeout(function () { batas.abort(); }, 45000);
+  const waktu = setTimeout(function () { batas.abort(); }, fungsi === 'simpanFoto' ? 120000 : 45000);
   return fetch(ALAMAT_API, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -347,10 +352,18 @@ function tandaiLokal(u, isi) {
   const x = u.ustadz.find(function (o) { return o.id === isi.id; });
   if (x) Object.assign(x, isi, { belumDicek: false, ragu: false });
 }
+function gabungDan(d) { return d.length > 1 ? d.slice(0, -1).join(', ') + ' & ' + d[d.length - 1] : d[0]; }
+function tingkat(jenis) { return JENIS.map(function (j) { return j[0]; }).filter(function (j) { return (jenis || '').indexOf(j) >= 0; }); }
 /** Bentuk teks yang sama dengan yang disimpan server (lihat tulisHari_, tulisPukul_, periksaKampung_). */
 function lokal(isian, u) {
   const o = Object.assign({}, isian);
-  if (o.hari) o.hari = o.hari.length > 1 ? o.hari.slice(0, -1).join(', ') + ' & ' + o.hari[o.hari.length - 1] : o.hari[0];
+  if (o.hari) o.hari = gabungDan(o.hari);
+  if (o.jenis) o.jenis = gabungDan([].concat(o.jenis));
+  if (o.jenis || o.santri) {
+    const semua = Object.assign({}, u.santri, o.santri);
+    o.santri = {};
+    tingkat(o.jenis || u.jenis).forEach(function (j) { if (semua[j]) o.santri[j] = semua[j]; });
+  }
   if (o.pukul) o.pukul = o.pukul.join(' s/d ').replace(/:/g, '.') + ' Wib';
   if (o.kampung) {
     const kode = o.kampung.kode;
@@ -429,9 +442,9 @@ function layarMasuk(isi, bawah, saatKirim) {
 function setujuDaftar(tpa, hp) {
   const kunciUlang = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
   const ya = tombol('Ya, benar', 'utama');
-  layarMasuk([buat('h2', '', 'Apakah ini tempat mengaji Bapak/Ibu?'),
+  layarMasuk([buat('h2', '', 'Apakah ini tempat mengaji Ustadz/ah?'),
     kartu(tpa.nama || 'Nama belum tertulis', (tpa.kampung ? tpa.kampung + ', ' : '') + 'Kecamatan ' + tpa.kecamatan + (tpa.no_unit ? ', unit ' + tpa.no_unit : '')),
-    kartu(tulisNomor(hp), 'Nomor HP Bapak/Ibu'),
+    kartu(tulisNomor(hp), 'Nomor HP Ustadz/ah'),
     buat('p', 'bantuan', 'Setelah ini, hanya nomor tersebut yang bisa membuka data ini.')],
   [ya, tombol('Bukan, pilih lagi', '', function () { history.back(); })], function () {
     aksi(ya, function () {
@@ -468,9 +481,9 @@ function berhasilMasuk(r, hp, pin) {
   ingatData();
 }
 function tampilPin(pin) {
-  layarMasuk([ikon('kunci'), buat('h2', '', 'Alhamdulillah, sudah terdaftar'), buat('p', '', 'Ini PIN Bapak/Ibu. Mohon dicatat:'),
+  layarMasuk([ikon('kunci'), buat('h2', '', 'Alhamdulillah, sudah terdaftar'), buat('p', '', 'Ini PIN Ustadz/ah. Mohon dicatat:'),
     buat('div', 'kartu-pin', pin),
-    buat('p', 'bantuan', 'PIN hanya diperlukan bila ganti HP. Di HP ini, Bapak/Ibu akan langsung masuk.')],
+    buat('p', 'bantuan', 'PIN hanya diperlukan bila ganti HP. Di HP ini, Ustadz/ah akan langsung masuk.')],
   [tombol('Sudah dicatat, lanjut', 'utama')], function () { pergi(awal(), true); });
   el('bar-kembali').hidden = true;
 }
@@ -502,10 +515,10 @@ function infoUnit(u) {
 }
 /** Baris capaian di beranda: berapa bagian yang sudah lengkap. */
 function capaian(u) {
-  const sudah = LANGKAH.filter(function (L) { return nilaiBagian(u, L); }).length;
+  const sudah = WAJIB.filter(function (L) { return nilaiBagian(u, L); }).length;
   const garis = buat('span');
-  LANGKAH.forEach(function (_, i) { garis.append(buat('i', i < sudah ? 'sudah' : '')); });
-  return gabung(buat('div', 'capaian'), [buat('p', '', sudah + ' dari ' + LANGKAH.length + ' bagian sudah lengkap'), garis]);
+  WAJIB.forEach(function (_, i) { garis.append(buat('i', i < sudah ? 'sudah' : '')); });
+  return gabung(buat('div', 'capaian'), [buat('p', '', sudah + ' dari ' + WAJIB.length + ' bagian sudah lengkap'), garis]);
 }
 function gambarBeranda() {
   const u = unit[0], satu = unit.length === 1;
@@ -518,7 +531,7 @@ function gambarBeranda() {
   if (satu) {
     isi = [buat('h2', '', 'Mohon bantu periksa data ini')].concat(pernah(u)
       ? [buat('p', 'bantuan', 'Jawaban sebelumnya sudah tersimpan.')]
-      : [buat('p', '', 'Data lama kami mungkin sudah tidak sesuai. Bapak/Ibu cukup menjawab ' + LANGKAH.length + ' pertanyaan singkat.'),
+      : [buat('p', '', 'Data lama kami mungkin sudah tidak sesuai. Ustadz/ah cukup menjawab ' + LANGKAH.length + ' pertanyaan singkat.'),
         buat('p', 'bantuan', 'Jawaban tersimpan sendiri. Boleh berhenti, lalu dilanjutkan kapan saja.')]).concat(akunSaya);
     bawah = pernah(u)
       ? [tombol('Lanjutkan', 'utama', function () { lihat(u.id); }), tombol('Periksa dari awal', '', function () { mulai(u.id); }), lapor]
@@ -546,12 +559,14 @@ function gambarBeranda() {
 function gambarLangkah(ke) {
   const L = LANGKAH[ke.i], u = kini();
   if (L.k === 'ustadz') return gambarUstadz(ke);
-  if (!u[L.k] || ke.ubah) return gambarForm(ke, L, u);
+  if (L.k === 'foto') return gambarFoto(ke);
+  if (L.k === 'santri' && !tingkat(u.jenis).length) return mintaTingkat(ke, L);
+  if (!tampilNilai(L.k, u) || ke.ubah) return gambarForm(ke, L, u);
   if (L.k === 'kampung' && u.kodeKampung !== 'LAIN') {
     const cocok = cariKampung(u);
     if (!cocok.persis) return gambarForm(ke, L, u);
   }
-  pasang([ikon(L.ikon), buat('h2', '', L.cek), kartu(tampilNilai(L.k, u), L.k === 'kampung' ? 'Kecamatan ' + u.kecamatan : '')],
+  pasang([ikon(L.ikon), buat('h2', '', L.cek), L.k === 'santri' ? kartuSantri(u) : kartu(tampilNilai(L.k, u), L.k === 'kampung' ? 'Kecamatan ' + u.kecamatan : '')],
     [tombol('Ya, sudah benar', 'utama'), tombol('Salah, perbaiki', '', function () { pesan(''); gambarForm(ke, L, u); window.scrollTo(0, 0); })],
     function () {
       if (L.k === 'kampung' && !u.kodeKampung) simpanLokal(u, { kampung: { kode: cariKampung(u).persis[0] } });
@@ -559,7 +574,7 @@ function gambarLangkah(ke) {
     });
 }
 function lanjut(ke) {
-  if (ke.ubah || ke.i === KE_USTADZ) pergi({ layar: 'ringkas', unit: idUnit });
+  if (ke.ubah || ke.i === LANGKAH.length - 1) pergi({ layar: 'ringkas', unit: idUnit });
   else pergi({ layar: 'langkah', unit: idUnit, i: ke.i + 1 });
 }
 function simpanLokal(u, baru) {
@@ -568,8 +583,15 @@ function simpanLokal(u, baru) {
 }
 function tampilNilai(k, u) {
   if (k === 'jenis') {
-    const j = JENIS.find(function (x) { return x[0] === u.jenis; });
-    return j ? j[0] + ': ' + j[1] : u.jenis;
+    return tingkat(u.jenis).map(function (j) {
+      return j + ' (' + JENIS.find(function (x) { return x[0] === j; })[2].replace('Usia ', '').replace(' sampai ', '-') + ')';
+    }).join(', ');
+  }
+  if (k === 'santri') {
+    const s = u.santri || {}, ada = tingkat(u.jenis);
+    if (!ada.length || ada.some(function (j) { return !s[j]; })) return '';
+    const jumlah = ada.map(function (j) { return s[j][0] + s[j][1]; });
+    return jumlah.reduce(function (a, b) { return a + b; }, 0) + ' santri (' + ada.map(function (j, i) { return j + ' ' + jumlah[i]; }).join(', ') + ')';
   }
   if (k === 'tempat' && u.tempat && u.dusun) return u.tempat + ', Dusun ' + u.dusun;
   return u[k];
@@ -581,9 +603,21 @@ function gambarForm(ke, L, u) {
   // baca() mengembalikan isian untuk server, atau null bila belum benar.
   let baca;
   if (L.k === 'jenis') {
-    const w = kelompok('radio', 'jenis', JENIS, [u.jenis], true);
+    const w = kelompok('checkbox', 'jenis', JENIS.concat([['SEMUA', 'Semua tingkat', 'TKA, TPA, dan TQA']]), tingkat(u.jenis), true);
+    const kotak = Array.from(w.querySelectorAll('input')), semua = kotak.pop();
+    const cocokkan = function () { semua.checked = kotak.every(function (k) { return k.checked; }); };
+    w.addEventListener('change', function (ev) {
+      if (ev.target === semua) kotak.forEach(function (k) { k.checked = semua.checked; });
+      cocokkan();
+    });
+    cocokkan();
     isi.push(w);
-    baca = function () { return w.nilai().length ? { jenis: w.nilai()[0] } : salahIsi('Pilih salah satu dulu.'); };
+    baca = function () {
+      const p = w.nilai().filter(function (v) { return v !== 'SEMUA'; });
+      return p.length ? { jenis: p } : salahIsi('Mohon pilih minimal satu tingkat.');
+    };
+  } else if (L.k === 'santri') {
+    baca = formSantri(isi, u);
   } else if (L.k === 'kampung') {
     baca = formKampung(isi, u);
   } else if (L.k === 'hari') {
@@ -611,7 +645,7 @@ function gambarForm(ke, L, u) {
       return o;
     };
   }
-  const kosong = L.k === 'kampung' ? !u.kodeKampung : !u[L.k];
+  const kosong = L.k === 'kampung' ? !u.kodeKampung : !tampilNilai(L.k, u);
   pasang(isi, [tombol(ke.ubah ? 'Simpan' : 'Lanjut', 'utama'),
     !ke.ubah && kosong && tombol('Saya tidak tahu, lewati', 'ringan', function () { lanjut(ke); })], function () {
     const baru = baca();
@@ -619,6 +653,43 @@ function gambarForm(ke, L, u) {
     simpanLokal(u, baru);
     lanjut(ke);
   });
+}
+
+function mintaTingkat(ke, L) {
+  const i = LANGKAH.findIndex(function (x) { return x.k === 'jenis'; });
+  pasang([ikon(L.ikon), buat('h2', '', 'Mohon pilih tingkat santri dulu'), buat('p', 'bantuan', 'Jumlah santri diisi untuk setiap tingkat yang diajarkan.')],
+    [tombol('Pilih tingkat santri', 'utama', function () { pergi({ layar: 'langkah', unit: idUnit, i: i, ubah: ke.ubah }); }),
+      !ke.ubah && tombol('Lewati dulu', 'ringan', function () { lanjut(ke); })]);
+}
+function kartuSantri(u) {
+  const ada = tingkat(u.jenis);
+  const k = kartu(tampilNilai('santri', u).replace(/ \(.*/, ''));
+  ada.forEach(function (j) { k.append(buat('p', 'bantuan', j + ': ' + u.santri[j][0] + ' laki-laki, ' + u.santri[j][1] + ' perempuan')); });
+  return k;
+}
+function formSantri(isi, u) {
+  const baris = tingkat(u.jenis).map(function (j) {
+    const lama = (u.santri || {})[j] || ['', ''];
+    const kolom = ['Laki-laki', 'Perempuan'].map(function (teks, i) {
+      const l = isianTeks(teks, String(lama[i]), 3), input = l.querySelector('input');
+      input.inputMode = 'numeric';
+      input.setAttribute('aria-label', 'Santri ' + j + ' ' + teks.toLowerCase());
+      return l;
+    });
+    isi.push(gabung(buat('fieldset', 'santri'), [
+      buat('legend', '', j + ', ' + JENIS.find(function (x) { return x[0] === j; })[2].toLowerCase()),
+      gabung(buat('div', 'dua'), kolom)]));
+    return [j, kolom];
+  });
+  return function () {
+    const santri = {};
+    for (const b of baris) {
+      const n = b[1].map(function (l) { return l.nilai(); });
+      if (n.some(function (x) { return !/^\d{1,3}$/.test(x); })) return salahIsi('Mohon isi jumlah santri ' + b[0] + ' dengan angka. Tulis 0 bila tidak ada.');
+      santri[b[0]] = n.map(Number);
+    }
+    return { santri: santri };
+  };
 }
 
 function pilihJam(nilai) {
@@ -695,13 +766,13 @@ function formKampung(isi, u) {
   };
 }
 
-// ---------- Pengajar: diperiksa satu orang per layar ----------
+// ---------- Ustadz/ah: diperiksa satu orang per layar ----------
 function keUstadz(ke, tambahan) {
   pergi(Object.assign({ layar: 'langkah', unit: idUnit, i: KE_USTADZ, ubah: ke.ubah }, tambahan));
 }
 function gambarUstadz(ke) {
   const orang = aktif(kini());
-  if (ke.orang === 'BARU') return formOrang(ke, null, 'tambah');
+  if (ke.orang === 'BARU') return formOrang(ke, null, 'usul');
   const dipilih = ke.orang && orang.find(function (x) { return x.id === ke.orang; });
   if (dipilih) return periksaOrang(ke, dipilih, orang);
   const berikut = orang.find(belum);
@@ -715,8 +786,8 @@ function periksaOrang(ke, x, orang) {
   const jk = kelompok('radio', 'jk', JK, [x.ragu ? '' : x.jk]);
   jk.setAttribute('aria-label', 'Laki-laki atau perempuan');
   const isi = [
-    ke.orang ? null : buat('p', 'bantuan', 'Pengajar ' + (sudah + 1) + ' dari ' + orang.length),
-    buat('h2', '', 'Apakah orang ini masih mengajar?'), kartu(x.nama), jk,
+    ke.orang ? null : buat('p', 'bantuan', 'Ustadz/ah ' + (sudah + 1) + ' dari ' + orang.length),
+    buat('h2', '', 'Apakah Ustadz/ah ini masih mengajar?'), kartu(x.nama), jk,
     tombol('Namanya salah tulis', '', function () { pesan(''); formOrang(ke, x, 'nama', jk.nilai()[0]); }),
     buat('p'),
     tombol('Sudah tidak mengajar', '', function () { pesan(''); berhenti(ke, x); }),
@@ -736,37 +807,44 @@ function catatOrang(ke, x, isi) {
   keUstadz(ke);
 }
 function berhenti(ke, x) {
-  pasang([ikon('orang'), buat('h2', '', 'Apakah ada penggantinya?'), kartu(x.nama, 'Sudah tidak mengajar')],
-    [tombol('Ada, tulis nama pengganti', 'utama', function () { formOrang(ke, x, 'ganti'); }),
-      tombol('Tidak ada pengganti', '', function () { catatOrang(ke, x, { aktif: false }); }),
+  pasang([ikon('orang'), buat('h2', '', 'Apakah sudah ada penggantinya?'), kartu(x.nama, 'Sudah tidak mengajar')],
+    [tombol('Ada, tulis penggantinya', 'utama', function () { formOrang(ke, x, 'ganti'); }),
+      tombol('Belum ada pengganti', '', function () { catatOrang(ke, x, { aktif: false }); }),
       tombol('Batal, masih mengajar', 'ringan', function () { gambar(ke); })]);
   window.scrollTo(0, 0);
 }
-/** cara: 'tambah' orang baru, 'ganti' orang lama, atau perbaiki 'nama'. */
+/** cara: 'usul' penambahan, 'ganti' orangnya, atau betulkan 'nama'. */
 function formOrang(ke, x, cara, jkAwal) {
-  const judul = { tambah: 'Siapa nama pengajarnya?', ganti: 'Siapa penggantinya?', nama: 'Tulis nama yang benar' }[cara];
+  const judul = { usul: 'Usul penambahan ustadz/ah', ganti: 'Siapakah penggantinya?', nama: 'Mohon tuliskan nama yang benar' }[cara];
   const nama = isianTeks('Nama lengkap', cara === 'nama' ? x.nama : '', 100);
   const jk = kelompok('radio', 'jk', JK, [cara === 'nama' ? jkAwal : '']);
   jk.setAttribute('aria-label', 'Laki-laki atau perempuan');
-  const simpan = tombol('Simpan', 'utama');
-  pasang([ikon('orang'), buat('h2', '', judul), cara === 'ganti' && buat('p', 'bantuan', 'Menggantikan ' + x.nama + '.'), nama, jk],
-    [simpan, tombol('Batal', 'ringan', function () { cara === 'tambah' ? keUstadz(ke, { semua: true }) : gambar(ke); })], function () {
+  const simpan = tombol(cara === 'usul' ? 'Kirim usulan' : 'Simpan', 'utama');
+  const ket = cara === 'nama' ? 'Hanya untuk membetulkan tulisan. Bila orangnya berbeda, pilih Sudah tidak mengajar.'
+    : cara === 'ganti' ? 'Menggantikan ' + x.nama + '. Nama sebelumnya tetap tercatat dan dapat dilihat admin.'
+    : 'Usulan akan diperiksa admin. Namanya belum masuk daftar sebelum disetujui.';
+  pasang([ikon('orang'), buat('h2', '', judul), buat('p', 'bantuan', ket), nama, jk],
+    [simpan, tombol('Batal', 'ringan', function () { cara === 'usul' ? keUstadz(ke, { semua: true }) : gambar(ke); })], function () {
     const isian = { nama: nama.nilai(), jk: jk.nilai()[0] };
     if (!isian.nama) return salahIsi('Tulis namanya dulu.');
     if (!isian.jk) return salahIsi('Pilih laki-laki atau perempuan dulu.');
     const kembar = aktif(kini()).some(function (o) { return (!x || o.id !== x.id) && o.nama.toLowerCase() === isian.nama.toLowerCase(); });
-    if (kembar) return salahIsi('Nama ini sudah ada di daftar.');
+    if (kembar) return salahIsi('Nama ini sudah terdata.');
     if (cara === 'nama') return catatOrang(ke, x, isian);
     aksi(simpan, function () {
-      return (cara === 'ganti' ? kirimLalu('gantiUstadz', [idUnit, x.id, isian]) : kirimLalu('tambahUstadz', [idUnit, isian]))
-        .then(function (d) { terima(d); keUstadz(ke, cara === 'tambah' ? { semua: true } : {}); });
+      return (x ? kirimLalu('gantiUstadz', [idUnit, x.id, isian]) : kirimLalu('usulkanUstadz', [idUnit, isian])).then(function (d) {
+        terima(d);
+        keUstadz(ke, x ? {} : { semua: true });
+        pesan(x ? 'Pengganti tersimpan.' : 'Usulan terkirim. Mohon menunggu persetujuan admin.');
+      });
     });
   });
   window.scrollTo(0, 0);
 }
 
 function daftarOrang(ke, orang) {
-  const isi = [ikon('banyak'), buat('h2', '', orang.length ? 'Apakah semua pengajar sudah tertulis?' : 'Siapa saja yang mengajar di sini?')];
+  const isi = [ikon('banyak'), buat('h2', '', 'Ustadz/ah yang terdata'),
+    buat('p', 'bantuan', orang.length ? 'Bila orangnya berganti, tekan Ubah. Penambahan jumlah perlu persetujuan admin.' : 'Belum ada ustadz/ah yang terdata di sini.')];
   if (orang.length) {
     const ul = buat('ul');
     orang.forEach(function (x) {
@@ -776,20 +854,105 @@ function daftarOrang(ke, orang) {
     });
     isi.push(ul);
   }
+  const usulan = kini().usulan || [];
+  if (usulan.length) {
+    const ul = buat('ul');
+    usulan.forEach(function (x) {
+      const batal = tombol('Batalkan', '', function () {
+        if (!confirm('Batalkan usulan ' + x.nama + '?')) return;
+        aksi(batal, function () { return kirimLalu('batalUsulan', [idUnit, x.id]).then(function (d) { terima(d); gambar(posisi); }); });
+      }, 'usulan ' + x.nama);
+      ul.append(gabung(buat('li'), [gabung(buat('div'), [buat('p', '', x.nama),
+        buat('p', 'ket', 'Usul penambahan, menunggu persetujuan')]), batal]));
+    });
+    isi.push(buat('p', 'subjudul', 'Usulan'), ul);
+  }
   const lama = kini().ustadz.filter(function (x) { return !x.aktif; });
   if (lama.length) {
     const ul = buat('ul');
     lama.forEach(function (x) {
-      ul.append(gabung(buat('li'), [gabung(buat('div'), [buat('p', '', x.nama)]),
+      ul.append(gabung(buat('li', 'lipat'), [gabung(buat('div'), [buat('p', '', x.nama)]),
+        tombol('Isi pengganti', '', function () { pesan(''); formOrang(ke, x, 'ganti'); }, x.nama),
         tombol('Mengajar lagi', '', function () { catatOrang(ke, x, { aktif: true }); }, x.nama)]));
     });
     isi.push(gabung(buat('details'), [buat('summary', '', 'Sudah tidak mengajar (' + lama.length + ')'), ul]));
   }
   pasang(isi, [
-    orang.length ? tombol('Ya, sudah lengkap', 'utama') : null,
-    tombol(orang.length ? 'Tambah pengajar' : 'Tulis nama pengajar', orang.length ? '' : 'utama', function () { keUstadz(ke, { orang: 'BARU' }); }),
-    orang.length ? null : tombol('Memang belum ada', 'ringan', function () { lanjut(ke); }),
+    tombol(ke.ubah ? 'Selesai' : 'Lanjut', 'utama'),
+    tombol('Usul penambahan ustadz/ah', '', function () { keUstadz(ke, { orang: 'BARU' }); }),
   ], function () { orang.some(belum) ? keUstadz(ke) : lanjut(ke); });
+}
+
+// ---------- Foto dokumentasi pembelajaran ----------
+const pratinjau = {}; // foto yang sudah dibuka atau baru dikirim, hanya selama aplikasi terbuka
+function gambarFoto(ke) {
+  const u = kini(), ada = u.foto || [];
+  const isi = [buat('h2', '', 'Mohon kirim foto kegiatan belajar'),
+    buat('p', 'bantuan', 'Cukup 1 atau 2 foto. Ukurannya diperkecil otomatis. Mohon izin wali bila wajah santri terlihat jelas.')];
+  [0, 1].forEach(function (i) { if (i === 0 || ada[0] || ada[1]) isi.push(kotakFoto(ke, u, i)); });
+  pasang(isi, [tombol(ke.ubah || ada.some(Boolean) ? 'Selesai' : 'Lewati, kirim nanti', ada.some(Boolean) ? 'utama' : '', function () { lanjut(ke); })]);
+}
+function kotakFoto(ke, u, i) {
+  const kunci = u.id + '-' + i, terisi = (u.foto || [])[i], kotak = buat('div', 'foto'), input = buat('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.hidden = true;
+  const pilih = tombol(terisi ? 'Ganti' : i ? 'Tambah foto kedua' : 'Ambil atau pilih foto', terisi ? '' : 'utama', function () { input.click(); }, terisi ? 'foto ' + (i + 1) : '');
+  const berubah = function (nilai, gambarBaru) {
+    u.foto = [0, 1].map(function (n) { return n === i ? nilai : !!(u.foto || [])[n]; });
+    gambarBaru ? pratinjau[kunci] = gambarBaru : delete pratinjau[kunci];
+    perubahan++;
+    if (posisi === ke) gambar(ke);
+  };
+  input.addEventListener('change', function () {
+    const berkas = input.files[0];
+    input.value = '';
+    if (!berkas) return;
+    aksi(pilih, function () {
+      return perkecil(berkas).then(function (url) {
+        return kirimLalu('simpanFoto', [u.id, i + 1, url.split(',')[1]]).then(function () {
+          berubah(true, url);
+          pesan('Foto tersimpan. Terima kasih.');
+        });
+      });
+    });
+  });
+  if (pratinjau[kunci]) {
+    const img = buat('img');
+    img.src = pratinjau[kunci];
+    img.alt = 'Foto pembelajaran ' + (i + 1);
+    kotak.append(img);
+  } else {
+    kotak.append(gabung(buat('div', 'foto-kosong'), [gambarSvg(IKON.kamera), buat('p', '', terisi ? 'Foto ' + (i + 1) + ' sudah terkirim' : 'Foto ' + (i + 1))]));
+  }
+  if (!terisi) return gabung(kotak, [input, pilih]);
+  const lihat = !pratinjau[kunci] && tombol('Lihat', '', function () {
+    aksi(lihat, function () {
+      return kirimLalu('ambilFoto', [u.id, i + 1]).then(function (b) { pratinjau[kunci] = 'data:image/jpeg;base64,' + b; if (posisi === ke) gambar(ke); });
+    });
+  }, 'foto ' + (i + 1));
+  const hapus = tombol('Hapus', 'bahaya', function () {
+    if (!confirm('Hapus foto ini?')) return;
+    aksi(hapus, function () { return kirimLalu('hapusFoto', [u.id, i + 1]).then(function () { berubah(false); }); });
+  }, 'foto ' + (i + 1));
+  return gabung(kotak, [input, gabung(buat('div', 'foto-aksi'), [lihat, pilih, hapus])]);
+}
+/** Memperkecil foto di HP: sisi terpanjang 1280 px, JPEG, sekitar 300 KB dan tidak pernah lebih dari 1 MB. */
+function perkecil(berkas) {
+  return createImageBitmap(berkas).then(function (g) {
+    const skala = Math.min(1, 1280 / Math.max(g.width, g.height)), k = document.createElement('canvas');
+    k.width = Math.max(1, Math.round(g.width * skala));
+    k.height = Math.max(1, Math.round(g.height * skala));
+    const c = k.getContext('2d');
+    c.fillStyle = '#fff';
+    c.fillRect(0, 0, k.width, k.height);
+    c.drawImage(g, 0, 0, k.width, k.height);
+    g.close();
+    let mutu = 0.8, url = k.toDataURL('image/jpeg', mutu);
+    while (url.length * 0.75 > 320 * 1024 && mutu > 0.45) url = k.toDataURL('image/jpeg', mutu -= 0.1);
+    if (url.length * 0.75 > 1000 * 1024) throw { jenis: 'ISIAN', pesan: 'Foto terlalu besar. Mohon pilih foto lain.' };
+    return url;
+  }, function () { throw { jenis: 'ISIAN', pesan: 'Foto ini tidak bisa dibuka. Mohon pilih foto lain.' }; });
 }
 
 // ---------- Melaporkan kesalahan lain ----------
@@ -812,10 +975,10 @@ function gambarLapor(ke) {
     if (s[2]) ket.scrollIntoView({ block: 'center' });
   });
   const kirimkan = tombol('Kirim laporan', 'utama');
-  pasang([buat('h2', '', 'Apa yang salah?'), kartu(namaUnit(u), infoUnit(u)), w, ket], [kirimkan], function () {
+  pasang([buat('h2', '', 'Bagian manakah yang perlu diperbaiki?'), kartu(namaUnit(u), infoUnit(u)), w, ket], [kirimkan], function () {
     const jenis = w.nilai()[0];
     if (!jenis) return salahIsi('Pilih salah satu dulu.');
-    if (!ket.hidden && !area.value.trim()) return salahIsi(teks.textContent + ' Tulis dulu jawabannya.');
+    if (!ket.hidden && !area.value.trim()) return salahIsi(teks.textContent + '.');
     aksi(kirimkan, function () {
       return kirimLalu('kirimKoreksi', [u.id, jenis, ket.hidden ? '' : area.value]).then(function () {
         pergi({ layar: 'lapor', unit: u.id, terkirim: true }, true);
@@ -828,10 +991,14 @@ function gambarLapor(ke) {
 /** Isi satu bagian untuk ditampilkan, atau kosong bila belum diperiksa. */
 function nilaiBagian(u, L) {
   if (L.k === 'kampung' && !u.kodeKampung) return '';
+  if (L.k === 'foto') {
+    const n = (u.foto || []).filter(Boolean).length;
+    return n ? n + ' foto terkirim' : 'Belum ada, boleh menyusul';
+  }
   if (L.k !== 'ustadz') return tampilNilai(L.k, u);
   const orang = aktif(u);
   if (orang.some(belum)) return '';
-  return orang.length ? orang.length + ' orang: ' + orang.map(function (x) { return x.nama; }).join(', ') : 'Belum ada pengajar';
+  return orang.length ? orang.length + ' orang: ' + orang.map(function (x) { return x.nama; }).join(', ') : 'Belum ada yang terdata';
 }
 function gambarRingkas(ke) {
   const u = kini();

@@ -1358,25 +1358,43 @@ function mulaiKecamatan() {
 }
 /** Admin kecamatan cukup masuk sekali. Sesudah itu HP diingat. */
 function masukAdmin() {
-  const hp = isianTeks('Nomor HP', '', 20), sandi = isianTeks('Password', '', 64), ya = tombol('Masuk', 'utama');
-  const iHp = hp.querySelector('input'), iSandi = sandi.querySelector('input');
+  const hp = isianTeks('Nomor HP', '', 20), iHp = hp.querySelector('input'), ya = tombol('Lanjut', 'utama');
   iHp.type = 'tel';
   iHp.placeholder = '0812 3456 7890';
   iHp.autocomplete = 'username';
-  iSandi.type = 'password';
-  iSandi.autocomplete = 'current-password';
-  const lihat = tombol('Lihat password', 'ringan', function () {
-    const buka = iSandi.type === 'password';
-    iSandi.type = buka ? 'text' : 'password';
-    lihat.textContent = buka ? 'Sembunyikan password' : 'Lihat password';
-  });
-  layarMasuk([ikon('kunci'), buat('h2', '', 'Masuk admin kecamatan'), hp, sandi, lihat,
-    buat('p', 'bantuan', 'Lupa password? Hubungi admin kabupaten.')], [ya], function () {
+  layarMasuk([ikon('kunci'), buat('h2', '', 'Masuk admin kecamatan'), hp,
+    buat('p', 'bantuan', 'Gunakan nomor yang sudah didaftarkan admin kabupaten.')], [ya], function () {
     const nomor = polosNomor(hp.nilai());
     if (!nomor) return salahIsi('Nomor HP belum benar. Contoh: 0812 3456 7890.');
-    if (!sandi.nilai()) return salahIsi('Tulis passwordnya dulu.');
     aksi(ya, function () {
-      return panggil('masukAdmin', [nomor, sandi.nilai()], true).then(function (d) {
+      return panggil('masukAdmin', [nomor], true).then(function (r) { tanyaPassword(nomor, r.kecamatan, r.tahap === 'BUAT'); });
+    });
+  });
+}
+/** baru: admin membuat password sendiri saat pertama masuk, atau sesudah direset admin kabupaten. */
+function tanyaPassword(nomor, kecamatan, baru) {
+  const kolom = (baru ? ['Password baru', 'Tulis sekali lagi'] : ['Password']).map(function (teks) {
+    const l = isianTeks(teks, '', 64), i = l.querySelector('input');
+    i.type = 'password';
+    i.autocomplete = baru ? 'new-password' : 'current-password';
+    return l;
+  });
+  const ya = tombol(baru ? 'Simpan dan masuk' : 'Masuk', 'utama');
+  const lihat = tombol('Lihat password', 'ringan', function () {
+    const buka = lihat.textContent === 'Lihat password';
+    kolom.forEach(function (l) { l.querySelector('input').type = buka ? 'text' : 'password'; });
+    lihat.textContent = buka ? 'Sembunyikan password' : 'Lihat password';
+  });
+  layarMasuk([ikon('kunci'), buat('h2', '', baru ? 'Buat password Ustadz/ah' : 'Masukkan password'),
+    kartu('Kecamatan ' + kecamatan, tulisNomor(nomor))].concat(kolom, lihat, buat('p', 'bantuan', baru
+    ? 'Minimal 8 huruf atau angka, tanpa spasi. Mohon diingat dan jangan diberikan ke orang lain.'
+    : 'Lupa password? Hubungi admin kabupaten.')), [ya], function () {
+    const sandi = kolom[0].querySelector('input').value.trim();
+    if (!sandi) return salahIsi('Tulis passwordnya dulu.');
+    if (baru && !/^\S{8,64}$/.test(sandi)) return salahIsi('Password minimal 8 huruf atau angka, tanpa spasi.');
+    if (baru && kolom[1].querySelector('input').value.trim() !== sandi) return salahIsi('Kedua password belum sama.');
+    aksi(ya, function () {
+      return panggil('masukAdmin', [nomor, sandi, baru], true).then(function (d) {
         token = d.token;
         kec = { kunci: d.kunci };
         kunciLink = '';

@@ -3,63 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
-  <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Pendataan TKA, TPA, dan TQA LPPTKA BKPRMI Kabupaten Aceh Tengah">
-  <title>Data TPA Aceh Tengah</title>
-  <link rel="preconnect" href="https://script.google.com" crossorigin>
-  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-  <link rel="preload" href="huruf.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="gambar/ikon-192.png">
-  <link rel="apple-touch-icon" href="gambar/ikon-180.png">
-  <link rel="stylesheet" href="gaya.css">
+  <meta name="referrer" content="no-referrer">
+  <title>Alamat sudah pindah</title>
+  <script>
+    // Link operator ada di belakang tanda #. HP yang pernah masuk di sini ikut dibawa supaya tidak perlu masuk lagi.
+    (function () {
+      var tujuan = 'https://lpptkabkprmi-acehtengah.github.io/', bagian = location.hash;
+      try {
+        var link = localStorage.getItem('link');
+        if (!bagian && /^TPA-\d+-[0-9a-f]{32}$/.test(link || '')) bagian = '#k=' + link;
+      } catch (e) {}
+      location.replace(tujuan + bagian);
+    })();
+  </script>
 </head>
-<body>
-<div class="aplikasi">
-  <div id="layar-memuat">
-    <div class="logo-besar"><img src="gambar/logo-bkprmi.webp" width="220" height="222" alt="Logo BKPRMI"><img src="gambar/logo-lpptka.webp" width="150" height="227" alt="Logo LPPTKA"></div>
-    <p class="merek">Data TPA<br>Aceh Tengah</p>
-    <p id="memuat-teks">Sedang membuka…</p>
-    <span class="garis-muat" aria-hidden="true"></span>
-  </div>
-
-  <div id="kop" hidden>
-    <img src="gambar/logo-bkprmi.webp" width="220" height="222" alt="Logo BKPRMI">
-    <p><strong>LPPTKA BKPRMI</strong>Kabupaten Aceh Tengah</p>
-    <img src="gambar/logo-lpptka.webp" width="150" height="227" alt="Logo LPPTKA">
-  </div>
-
-  <header id="bar" hidden>
-    <button type="button" id="bar-kembali" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Kembali</button>
-    <p id="bar-judul"></p>
-  </header>
-  <progress id="bar-maju" aria-hidden="true" hidden></progress>
-  <div id="pesan" role="status" aria-live="polite" hidden><span></span><button type="button" id="pesan-ulang" hidden>Coba lagi</button></div>
-
-  <main id="layar-masuk" hidden>
-    <div class="gapura">
-      <p class="bismillah" lang="ar" dir="rtl">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
-      <h1>Ahlan wa Sahlan</h1>
-      <p>Pendataan TKA, TPA, dan TQA</p>
-      <svg class="lengkung" viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true"><path class="isi" d="M0 64V50C130 50 176 40 200 6 224 40 270 50 400 50V64Z"/><path class="tepi" d="M0 44C126 44 174 34 200 0 226 34 274 44 400 44"/></svg>
-    </div>
-    <form id="form-masuk" class="layar" novalidate>
-      <label>Kecamatan <select id="m-kecamatan"></select></label>
-      <label>Tempat mengaji <select id="m-tpa" disabled></select></label>
-      <label>Nomor HP Ustadz/ah
-        <input id="m-hp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890">
-      </label>
-      <div class="aksi"><button type="submit" class="utama">Masuk</button></div>
-    </form>
-    <button type="button" id="m-admin" class="ringan">Masuk admin kecamatan</button>
-  </main>
-  <main id="layar-isi" hidden></main>
-</div>
-<script src="konfigurasi.js"></script>
-<script src="wilayah.js"></script>
-<script src="aplikasi.js"></script>
+<body style="font:19px/1.5 system-ui,sans-serif;padding:24px">
+  <p>Alamat aplikasi sudah pindah.</p>
+  <p><a href="https://lpptkabkprmi-acehtengah.github.io/">Buka alamat baru</a></p>
 </body>
 </html>

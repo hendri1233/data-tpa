@@ -1,21 +1,12 @@
-// Menyimpan tampilan di HP supaya cepat terbuka saat sinyal lemah. Data TPA tidak disimpan di sini.
-// VERSI diisi otomatis oleh alat/versi-web.mjs. Jangan diubah sendiri.
-const VERSI = 'ce25f26c5ec0';
-const BERKAS = ['./', 'gaya.css', 'konfigurasi.js', 'wilayah.js', 'aplikasi.js', 'huruf.woff2', 'huruf-arab.woff2', 'manifest.webmanifest', 'gambar/ikon-192.png', 'gambar/logo-bkprmi.webp', 'gambar/logo-lpptka.webp'];
-
-self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(VERSI).then(function (c) {
-    return c.addAll(BERKAS.map(function (b) { return new Request(b, { cache: 'reload' }); }));
-  }).then(function () { return self.skipWaiting(); }));
-});
-
+// Menghapus tampilan lama yang tersimpan di HP, lalu membuka ulang halaman supaya diantar ke alamat baru.
+self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (k) {
-    return Promise.all(k.filter(function (n) { return n !== VERSI; }).map(function (n) { return caches.delete(n); }));
-  }).then(function () { return self.clients.claim(); }));
-});
-
-self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (ada) { return ada || fetch(e.request); }));
+    return Promise.all(k.map(function (n) { return caches.delete(n); }));
+  }).then(function () { return self.clients.claim(); })
+    .then(function () { return self.registration.unregister(); })
+    .then(function () { return self.clients.matchAll({ type: 'window' }); })
+    .then(function (c) {
+      return Promise.all(c.map(function (x) { return x.navigate('./?pindah=1' + new URL(x.url).hash).catch(function () {}); }));
+    }));
 });

@@ -13,6 +13,8 @@ const simpananLink = gudang('localStorage', 'link');
 const simpananData = gudang('localStorage', 'data');
 const simpananDaftar = gudang('localStorage', 'daftar');
 const simpananAkun = gudang('localStorage', 'akun');
+const simpananKec = gudang('localStorage', 'kecamatan');
+const simpananDataKec = gudang('localStorage', 'data-kecamatan');
 function uraikan(teks) { try { return JSON.parse(teks); } catch (e) { return null; } }
 
 /**
@@ -27,8 +29,20 @@ function bacaLink() {
   if (simpananLink.ambil() === kunci) history.replaceState(null, '', location.pathname);
   return kunci;
 }
-let kunciLink = bacaLink();
-window.addEventListener('hashchange', function () { if (/^#k=/.test(location.hash)) location.reload(); });
+/** Link admin kecamatan memakai #s=. Isinya {kunci, perangkat}. Link operator (#k=) yang baru ditekan didahulukan. */
+function bacaKecamatan() {
+  if (/^#k=/.test(location.hash)) return null;
+  const lama = uraikan(simpananKec.ambil()), dari = /^#s=(.*)$/.exec(location.hash);
+  if (!dari) return lama;
+  const k = lama && lama.kunci === dari[1] ? lama : { kunci: dari[1] };
+  simpananKec.pasang(JSON.stringify({ kunci: k.kunci, perangkat: k.perangkat }));
+  if (simpananKec.ambil()) history.replaceState(null, '', location.pathname);
+  return k;
+}
+// kec: hanya terisi bila yang masuk admin kecamatan. Tambahannya: data, segar, asal.
+let kec = bacaKecamatan();
+let kunciLink = kec ? '' : bacaLink();
+window.addEventListener('hashchange', function () { if (/^#[ks]=/.test(location.hash)) location.reload(); });
 const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const JENIS = [['TKA', 'TKA', 'Usia 4 sampai 7 tahun'], ['TPA', 'TPA', 'Usia 8 sampai 12 tahun'], ['TQA', 'TQA', 'Usia 13 sampai 15 tahun']];
 const JK = [['PA', 'Laki-laki'], ['PI', 'Perempuan']];
@@ -43,6 +57,7 @@ const IKON = {
   orang: 'M12 12a4 4 0 100-8 4 4 0 000 8M4.500 21c.5-4 3.500-6 7.500-6s7 2 7.500 6', kalender: 'M4 6h16v15H4zM4 10.500h16M8 3v5M16 3v5M8 15h3',
   santri: 'M8 11a3 3 0 100-6 3 3 0 000 6M16 11a3 3 0 100-6 3 3 0 000 6M2.500 19c.3-3 2.500-5 5.500-5 1.700 0 3 .6 4 1.700 1-1.100 2.300-1.700 4-1.700 3 0 5.200 2 5.500 5',
   kamera: 'M4 8h4l1.500-3h5L16 8h4v11H4zM12 16.500a3.300 3.300 0 100-6.600 3.300 3.300 0 000 6.600',
+  centang: 'M12 22a10 10 0 100-20 10 10 0 000 20M7.500 12.500l3 3 6-6.500',
   kunci: 'M8 15a4.500 4.500 0 100-9 4.500 4.500 0 000 9M12.500 10.500H22v4M18 10.500v3',
   jam: 'M12 21a9 9 0 100-18 9 9 0 000 18M12 7v5l3.500 2', kubah: 'M12 2v3M5 21V12a7 7 0 0114 0v9M3 21h18M10 21v-4a2 2 0 014 0v4',
   banyak: 'M9 12a3.500 3.500 0 100-7 3.500 3.500 0 000 7M2.500 20c.4-3.500 3-5 6.500-5s6.100 1.500 6.500 5M16 5.300a3.500 3.500 0 010 6.400M18 15.300c2 .6 3.200 2.200 3.500 4.700',
@@ -86,7 +101,7 @@ function kirimPermintaan(fungsi, isi) {
 
 /**
  * Memanggil server. Bila sibuk, dicoba ulang otomatis. Bila koneksi putus, hanya yang aman
- * diulang yang dicoba lagi. Bila sesi habis dan ada link pribadi, masuk lagi tanpa bertanya.
+ * diulang yang dicoba lagi. Bila sesi habis dan HP ini diingat, masuk lagi tanpa bertanya.
  * Isi pertama selalu token, kecuali untuk fungsi masuk.
  */
 function panggil(fungsi, isi, amanDiulang) {
@@ -101,9 +116,9 @@ function panggil(fungsi, isi, amanDiulang) {
       kirimPermintaan(fungsi, isi).then(function (r) {
         if (r.ok) return selesai(r.data);
         if (r.jenis === 'SIBUK') return ulang(r);
-        if (r.jenis === 'SESI' && kunciLink && !sudahMasukLagi) {
+        if (r.jenis === 'SESI' && (kunciLink || (kec && kec.perangkat)) && !sudahMasukLagi) {
           sudahMasukLagi = true;
-          return panggil('masukLink', [kunciLink], true).then(function (d) {
+          return masukUlang().then(function (d) {
             token = isi[0] = d.token;
             coba();
           }).catch(gagal);
@@ -115,6 +130,10 @@ function panggil(fungsi, isi, amanDiulang) {
       });
     })();
   });
+}
+
+function masukUlang() {
+  return kec ? panggil('masukKecamatan', [kec.kunci, '', kec.perangkat], true) : panggil('masukLink', [kunciLink], true);
 }
 
 /** Menjalankan satu aksi: tombol dimatikan selama menunggu, lalu galat ditampilkan. */
@@ -149,6 +168,7 @@ function tunda(bagian, isi) {
   perubahan++;
   const t = tertunda[idUnit] = tertunda[idUnit] || { profil: {}, periksa: {} };
   Object.assign(t[bagian], isi);
+  if (kec) kec.segar = 0;
   ingatData();
   kirimLatar();
 }
@@ -184,10 +204,11 @@ function satukan(lama, baru) {
  * Jawaban yang belum terkirim ikut disimpan, jadi tidak hilang walau aplikasi ditutup.
  */
 function ingatData() {
-  if (!kunciLink || !unit.length) return;
+  if (!kec && (!kunciLink || !unit.length)) return;
   const antre = Object.assign({}, tertunda);
   Object.keys(sedangDikirim).forEach(function (id) { antre[id] = satukan(sedangDikirim[id], tertunda[id]); });
-  simpananData.pasang(JSON.stringify({ kunci: kunciLink, unit: unit, antre: antre }));
+  if (!kec) return simpananData.pasang(JSON.stringify({ kunci: kunciLink, unit: unit, antre: antre }));
+  if (kec.data) simpananDataKec.pasang(JSON.stringify({ kunci: kec.kunci, data: kec.data, antre: antre }));
 }
 function kirimLatar() {
   kirim().then(function () { if (!el('pesan-ulang').hidden) pesan(''); }).catch(function (g) {
@@ -197,6 +218,7 @@ function kirimLatar() {
 /** Untuk aksi yang mengembalikan data baru: kirim dulu jawaban yang tertunda supaya tidak tertimpa. */
 function kirimLalu(fungsi, isi) {
   perubahan++;
+  if (kec) kec.segar = 0;
   return kirim().then(function () { return panggil(fungsi, [token].concat(isi), true); });
 }
 el('pesan-ulang').addEventListener('click', function () { pesan('Menyimpan…', false, true); kirimLatar(); });
@@ -278,6 +300,7 @@ function pasang(isi, tombolBawah, saatKirim) {
 function kini() { return unit.find(function (u) { return u.id === idUnit; }); }
 function namaUnit(u) {
   const nama = u.nama || 'Nama belum tertulis';
+  if (kec) return u.cabang ? nama + ' (cabang)' : nama;
   return u.cabang ? nama + ' ' + (unit.filter(function (x) { return x.cabang; }).indexOf(u) + 1) : nama;
 }
 function aktif(u) {
@@ -293,6 +316,12 @@ function pergi(ke, ganti) {
 function gambar(ke) {
   if (dataSegar && !perubahan) terima(dataSegar);
   dataSegar = null;
+  // Riwayat browser bisa berisi layar dari peran lain atau unit yang sudah tidak ada.
+  if (kec ? /^(beranda|akun|masuk)$/.test(ke.layar) : /^k-/.test(ke.layar)) ke = awal();
+  if (kec && ke.unit) {
+    const u = unitKec(ke.unit);
+    if (u) unit = [u]; else ke = awal();
+  }
   posisi = ke;
   if (el('pesan-ulang').hidden) pesan('');
   if (ke.unit) idUnit = ke.unit;
@@ -300,15 +329,18 @@ function gambar(ke) {
   el('bar-maju').hidden = !maju;
   el('bar-maju').max = LANGKAH.length;
   el('bar-maju').value = (ke.i || 0) + 1;
-  el('bar-judul').textContent = maju ? 'Pertanyaan ' + (ke.i + 1) + ' dari ' + LANGKAH.length : '';
+  el('bar-judul').textContent = maju ? 'Pertanyaan ' + (ke.i + 1) + ' dari ' + LANGKAH.length : kec ? 'Kecamatan ' + kec.data.kecamatan : '';
   el('bar-kembali').hidden = !mundur(ke);
-  ({ beranda: gambarBeranda, langkah: gambarLangkah, ringkas: gambarRingkas, lapor: gambarLapor, akun: gambarAkun })[ke.layar](ke);
+  ({ beranda: gambarBeranda, langkah: gambarLangkah, ringkas: gambarRingkas, lapor: gambarLapor, akun: gambarAkun,
+    'k-awal': kecAwal, 'k-daftar': kecDaftar, 'k-unit': kecUnit, 'k-periksa': kecPeriksa, 'k-riwayat': kecRiwayat,
+    'k-nomor': kecNomor, 'k-link': kecLink })[ke.layar](ke);
   tampil('layar-isi');
+  if (ke.y) window.scrollTo(0, ke.y);
   ingatData();
 }
 function tampil(id) {
   ['layar-memuat', 'layar-masuk', 'layar-isi'].forEach(function (x) { el(x).hidden = x !== id; });
-  const berKop = id === 'layar-masuk' || (id === 'layar-isi' && posisi.layar !== 'langkah' && posisi.layar !== 'masuk');
+  const berKop = id === 'layar-masuk' || (id === 'layar-isi' && !/^(langkah|masuk|k-(?!awal).*)$/.test(posisi.layar));
   el('kop').hidden = !berKop;
   el('bar').hidden = id !== 'layar-isi' || (berKop && el('bar-kembali').hidden);
   if (id !== 'layar-isi') el('bar-maju').hidden = true;
@@ -316,13 +348,19 @@ function tampil(id) {
 }
 /** Layar sebelumnya untuk tombol Kembali, atau null di beranda. */
 function mundur(ke) {
+  const depan = kec ? { layar: 'k-unit', unit: idUnit } : { layar: 'beranda' };
+  if (ke.layar === 'k-awal') return null;
+  if (ke.layar === 'k-nomor' || ke.layar === 'k-link') return depan;
+  if (ke.layar === 'k-unit') return kec.asal || { layar: 'k-daftar' };
+  if (/^k-/.test(ke.layar)) return awal();
   if (ke.layar === 'akun') return awal();
   if (ke.layar === 'langkah') {
     if (ke.orang) return { layar: 'langkah', unit: idUnit, i: ke.i, ubah: ke.ubah, semua: true };
     if (ke.ubah) return { layar: 'ringkas', unit: idUnit };
-    return ke.i ? { layar: 'langkah', unit: idUnit, i: ke.i - 1 } : { layar: 'beranda' };
+    return ke.i ? { layar: 'langkah', unit: idUnit, i: ke.i - 1 } : depan;
   }
-  if (ke.layar === 'lapor') return ke.dari || { layar: 'beranda' };
+  if (ke.layar === 'lapor') return ke.dari || depan;
+  if (kec) return depan;
   return ke.layar === 'ringkas' ? (unit.length > 1 || !kini().dikonfirmasi ? { layar: 'beranda' } : null) : null;
 }
 el('bar-kembali').addEventListener('click', function () {
@@ -331,11 +369,12 @@ el('bar-kembali').addEventListener('click', function () {
 });
 window.addEventListener('popstate', function (e) {
   if (sibuk) return;
-  if (unit.length) gambar(e.state && e.state.layar && e.state.layar !== 'masuk' ? e.state : awal());
+  if (unit.length || (kec && kec.data)) gambar(e.state && e.state.layar && e.state.layar !== 'masuk' ? e.state : awal());
   else if (daftar.length) { pesan(''); tampil('layar-masuk'); }
 });
 
 function awal() {
+  if (kec) return { layar: 'k-awal' };
   return unit.length === 1 && unit[0].dikonfirmasi ? { layar: 'ringkas', unit: unit[0].id } : { layar: 'beranda' };
 }
 function terima(d) {
@@ -346,6 +385,7 @@ function terima(d) {
     Object.assign(u, lokal(t.profil, u));
     Object.keys(t.periksa).forEach(function (k) { tandaiLokal(u, t.periksa[k]); });
   });
+  if (kec) kec.data.unit = kec.data.unit.map(function (x) { return unit.find(function (u) { return u.id === x.id; }) || x; });
   if (!unit.some(function (u) { return u.id === idUnit; })) idUnit = unit[0].id;
 }
 function tandaiLokal(u, isi) {
@@ -377,7 +417,8 @@ function lokal(isian, u) {
 function keMasuk() {
   token = ''; unit = []; idUnit = ''; tertunda = {};
   sedangDikirim = {}; perubahan = 0; dataSegar = null;
-  [simpananData, simpananLink, simpananAkun].forEach(function (s) { s.pasang(''); });
+  kec = null;
+  [simpananData, simpananLink, simpananAkun, simpananKec, simpananDataKec].forEach(function (s) { s.pasang(''); });
   kunciLink = '';
   siap = Promise.resolve();
   if (daftar.length) return tampil('layar-masuk');
@@ -520,12 +561,13 @@ function capaian(u) {
   WAJIB.forEach(function (_, i) { garis.append(buat('i', i < sudah ? 'sudah' : '')); });
   return gabung(buat('div', 'capaian'), [buat('p', '', sudah + ' dari ' + WAJIB.length + ' bagian sudah lengkap'), garis]);
 }
+/** Apakah pengisian unit ini sudah pernah dimulai. */
+function pernah(x) { return !!(x.jenis || x.kodeKampung || x.kepala_unit || x.hari || x.pukul || x.tempat); }
 function gambarBeranda() {
   const u = unit[0], satu = unit.length === 1;
   const akunSaya = tombol('Nomor dan PIN saya', 'ringan', function () { pergi({ layar: 'akun' }); });
   const mulai = function (id) { pergi({ layar: 'langkah', unit: id, i: 0 }); };
   const lihat = function (id) { pergi({ layar: 'ringkas', unit: id }); };
-  const pernah = function (x) { return !!(x.jenis || x.kodeKampung || x.kepala_unit || x.hari || x.pukul || x.tempat); };
   const lapor = tombol('Laporkan kesalahan lain', 'ringan', function () { pergi({ layar: 'lapor', unit: u.id }); });
   let isi, bawah;
   if (satu) {
@@ -1017,9 +1059,9 @@ function gambarRingkas(ke) {
   if (lengkap) isi.push(buat('p', 'bantuan', 'Tekan Ubah hanya bila ada perubahan.'));
   else isi.push(buat('h2', '', kurang.length ? 'Masih ada ' + kurang.length + ' yang belum diperiksa' : 'Apakah semua sudah benar?'));
   isi.push(ul);
-  if (kurang.length) isi.push(buat('p', 'bantuan', 'Belum tahu jawabannya? Tidak apa-apa. Yang sudah diisi tersimpan. Buka link ini lagi kapan saja.'));
+  if (kurang.length) isi.push(buat('p', 'bantuan', 'Belum tahu jawabannya? Tidak apa-apa. Yang sudah diisi tersimpan. Boleh dilanjutkan kapan saja.'));
   isi.push(lapor);
-  if (unit.length === 1 && u.dikonfirmasi) isi.push(tombol('Nomor dan PIN saya', 'ringan', function () { pergi({ layar: 'akun' }); }));
+  if (!kec && unit.length === 1 && u.dikonfirmasi) isi.push(tombol('Nomor dan PIN saya', 'ringan', function () { pergi({ layar: 'akun' }); }));
   if (!u.dikonfirmasi && !kurang.length) {
     const b = tombol('Ya, semua benar. Kirim', 'utama', function () {
       aksi(b, function () {
@@ -1030,8 +1072,8 @@ function gambarRingkas(ke) {
       });
     });
     bawah.push(b);
-  } else if (unit.length > 1) {
-    bawah.push(tombol('Lihat tempat mengaji lain', '', function () { pergi({ layar: 'beranda' }); }));
+  } else if (kec || unit.length > 1) {
+    bawah.push(tombol('Lihat tempat mengaji lain', '', function () { pergi({ layar: kec ? 'k-daftar' : 'beranda' }); }));
   }
   pasang(isi, bawah);
   if (lengkap) {
@@ -1040,12 +1082,330 @@ function gambarRingkas(ke) {
   }
 }
 
+// ---------- Admin kecamatan ----------
+function unitKec(id) { return kec.data.unit.find(function (u) { return u.id === id; }); }
+function tanggal(w) {
+  const d = new Date(w);
+  return isNaN(d) ? '' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+}
+const STATUS = { selesai: 'Sudah selesai', sebagian: 'Belum lengkap', kosong: 'Belum dimulai' };
+function statusUnit(u) {
+  if (u.dikonfirmasi && WAJIB.every(function (L) { return nilaiBagian(u, L); })) return 'selesai';
+  return pernah(u) || u.dikonfirmasi || u.ustadz.some(function (x) { return !x.belumDicek; }) ? 'sebagian' : 'kosong';
+}
+/** Baris besar yang bisa ditekan seluruhnya. */
+function baris(namaIkon, judul, ket, klik, kelasKet) {
+  const b = gabung(tombol('', 'baris', klik), [namaIkon && gambarSvg(IKON[namaIkon], 'baris-ikon'),
+    gabung(buat('span'), [buat('b', '', judul), buat('small', kelasKet, ket)]), gambarSvg('M9 5l7 7-7 7', 'panah')]);
+  return gabung(buat('li', 'penuh'), [b]);
+}
+function bukaUnit(id) {
+  kec.asal = Object.assign({}, posisi, { y: window.scrollY });
+  pergi({ layar: 'k-unit', unit: id });
+}
+
+function kecAwal() {
+  const d = kec.data, n = { selesai: 0, sebagian: 0, kosong: 0 };
+  d.unit.forEach(function (u) { n[statusUnit(u)]++; });
+  const orang = d.unit.reduce(function (a, u) { return a + aktif(u).length; }, 0);
+  const cek = perluDiperiksa();
+  const ket = [[cek.pendaftar.length, 'pendaftar baru'], [cek.usulan.length, 'usulan'], [cek.koreksi.length, 'laporan']]
+    .filter(function (x) { return x[0]; }).map(function (x) { return x.join(' '); }).join(', ');
+  const keluar = tombol('Keluar dari HP ini', 'ringan', function () {
+    if (!confirm('Keluar? Untuk masuk lagi perlu link dan kode.')) return;
+    aksi(keluar, function () {
+      return kirim().then(function () {
+        if (token) panggil('keluar', [token], true).catch(function () {});
+        keMasuk();
+      });
+    });
+  });
+  pasang([gabung(buat('ul'), [
+    baris('centang', 'Perlu diperiksa', ket || 'Tidak ada', function () { pergi({ layar: 'k-periksa' }); }, ket ? 'kurang' : ''),
+    baris('rumah', 'Tempat mengaji', n.sebagian + ' belum lengkap, ' + n.kosong + ' belum dimulai', function () { pergi({ layar: 'k-daftar' }); }),
+    baris('banyak', 'Riwayat ustadz/ah', d.riwayat.length ? 'Siapa berganti menjadi siapa' : 'Belum ada perubahan', function () { pergi({ layar: 'k-riwayat' }); }),
+  ]), keluar], []);
+  const s = sampul('Kecamatan ' + d.kecamatan, "Assalamu'alaikum", d.unit.length + ' tempat mengaji · ' + orang + ' ustadz/ah');
+  const isi = buat('i', 'isi');
+  isi.style.width = (d.unit.length ? n.selesai / d.unit.length * 100 : 0) + '%';
+  s.append(gabung(buat('div', 'capaian'), [buat('p', '', n.selesai + ' dari ' + d.unit.length + ' sudah selesai'), gabung(buat('div', 'jalur'), [isi])]));
+  el('layar-isi').prepend(s);
+  segarkanKec();
+}
+
+/** Yang masih menunggu keputusan admin kecamatan. Yang sudah diteruskan tidak ikut. */
+function perluDiperiksa() {
+  const d = kec.data, baru = function (x) { return !x.diteruskan; };
+  return {
+    pendaftar: d.unit.filter(function (u) { return d.akses[u.id] && d.akses[u.id].baru; }),
+    usulan: d.usulan.filter(baru), koreksi: d.koreksi.filter(baru),
+  };
+}
+
+function kecDaftar(ke) {
+  const semua = kec.data.unit.slice().sort(function (a, b) { return a.nama.localeCompare(b.nama); })
+    .map(function (u) { return { u: u, status: statusUnit(u) }; });
+  const saring = buat('select'), cari = isianTeks('Cari nama atau kampung', ke.cari, 40), ul = buat('ul'), kosong = buat('p', 'bantuan', 'Tidak ada yang cocok.');
+  isiPilihan(saring, 'Semua (' + semua.length + ')', Object.keys(STATUS).map(function (s) {
+    return [s, STATUS[s] + ' (' + semua.filter(function (x) { return x.status === s; }).length + ')'];
+  }));
+  saring.value = ke.saring || '';
+  const isiDaftar = function () {
+    const q = polos(cari.nilai());
+    const cocok = semua.filter(function (x) {
+      return (!saring.value || x.status === saring.value) && polos(x.u.nama + ' ' + x.u.kampung + ' ' + x.u.no_unit).indexOf(q) >= 0;
+    });
+    ul.replaceChildren.apply(ul, cocok.map(function (x) {
+      return baris('', namaUnit(x.u), (x.u.kampung ? x.u.kampung + ' · ' : '') + STATUS[x.status], function () { bukaUnit(x.u.id); }, x.status);
+    }));
+    ul.hidden = !cocok.length;
+    kosong.hidden = !!cocok.length;
+  };
+  const berubah = function () {
+    ke.cari = cari.nilai();
+    ke.saring = saring.value;
+    ke.y = 0;
+    history.replaceState(ke, '');
+    isiDaftar();
+  };
+  cari.addEventListener('input', berubah);
+  saring.addEventListener('change', berubah);
+  isiDaftar();
+  pasang([buat('h2', '', 'Tempat mengaji'), cari, gabung(buat('label', '', 'Tampilkan'), [saring]), ul, kosong], []);
+}
+
+/** Tautan yang tampil seperti tombol. Dipakai untuk WhatsApp supaya tidak diblokir browser. */
+function tautan(teks, kelas, alamat) {
+  const a = buat('a', 'tautan ' + kelas, teks);
+  a.href = alamat;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  return a;
+}
+function alamatWa(hp, teks) {
+  return 'https://wa.me/' + (hp ? hp.replace(/^0/, '62') : '') + (teks ? '?text=' + encodeURIComponent(teks) : '');
+}
+
+function kecUnit() {
+  const u = kini(), a = kec.data.akses[u.id], status = statusUnit(u), induk = u.cabang && unitKec(u.induk);
+  const isi = [buat('h2', '', namaUnit(u)), buat('p', 'bantuan', [u.kampung, u.no_unit ? 'Unit ' + u.no_unit : 'Belum ada no unit'].filter(Boolean).join(' · ')),
+    gabung(kartu(STATUS[status]), [capaian(u)])];
+  if (u.cabang) {
+    isi.push(buat('p', 'bantuan', 'Ini cabang' + (induk ? ' dari ' + namaUnit(induk) : '') + '. Nomor HP dan linknya mengikuti induk.'));
+  } else {
+    isi.push(kartu(a ? tulisNomor(a.hp) : 'Belum ada nomor', a && !a.terdaftar ? 'Boleh mendaftar, tetapi belum masuk' : 'Nomor HP operator'));
+    if (a && a.baru) {
+      const ya = tombol('Benar, ini operatornya', 'utama', function () { benarkan(ya, u.id); });
+      isi.push(buat('p', 'lama', 'Pendaftar baru. Mohon pastikan nomor ini memang milik operatornya.'), ya, buat('p'));
+    }
+    if (a) isi.push(tautan('Hubungi lewat WhatsApp', '', alamatWa(a.hp)));
+    isi.push(tombol('Kirim link pengisian', '', function () { pergi({ layar: 'k-link', unit: u.id }); }),
+      tombol(a ? 'Ganti nomor atau reset PIN' : 'Isi nomor operator', '', function () { pergi({ layar: 'k-nomor', unit: u.id }); }));
+  }
+  const riwayat = kec.data.riwayat.filter(function (r) { return r.idTpa === u.id; });
+  if (riwayat.length) isi.push(gabung(buat('details'), [buat('summary', '', 'Riwayat ustadz/ah (' + riwayat.length + ')'), daftarRiwayat(riwayat)]));
+  const f = pasang(isi, [tombol(status === 'kosong' ? 'Bantu isi data' : 'Lihat dan ubah data', 'utama', function () {
+    pergi(status === 'kosong' ? { layar: 'langkah', unit: u.id, i: 0 } : { layar: 'ringkas', unit: u.id });
+  })]);
+  f.classList.add('renggang');
+}
+function benarkan(tbl, id) {
+  aksi(tbl, function () {
+    return kirimLalu('benarkanPendaftar', [id, kec.data.akses[id].hp]).then(function () {
+      kec.data.akses[id].baru = false;
+      gambar(posisi);
+      pesan('Pendaftar sudah dibenarkan.');
+    });
+  });
+}
+
+function kecNomor() {
+  const u = kini(), a = kec.data.akses[u.id], hp = isianTeks('Nomor HP operator', a ? tulisNomor(a.hp) : '', 20);
+  hp.querySelector('input').inputMode = 'tel';
+  const simpan = tombol('Simpan nomor', 'utama');
+  const kirimkan = function (tbl, nomor, teks) {
+    aksi(tbl, function () {
+      return kirimLalu('gantiNomorUnit', [u.id, nomor]).then(function () {
+        if (nomor) kec.data.akses[u.id] = { hp: nomor, terdaftar: false, baru: false }; else delete kec.data.akses[u.id];
+        pergi({ layar: 'k-unit', unit: u.id }, true);
+        pesan(teks);
+      });
+    });
+  };
+  const lepas = a && tombol('Lepas nomor ini', 'bahaya', function () {
+    if (confirm('Lepas nomor ini? HP operator akan keluar, dan siapa pun bisa mendaftar lagi untuk unit ini.')) kirimkan(lepas, '', 'Nomor sudah dilepas.');
+  });
+  pasang([ikon('kunci'), buat('h2', '', a ? 'Ganti nomor atau reset PIN' : 'Isi nomor operator'), kartu(namaUnit(u)), hp,
+    buat('p', 'bantuan', 'Hanya nomor ini yang bisa mendaftar. HP, PIN, dan link lama tidak berlaku lagi. Untuk operator yang lupa PIN, simpan nomor yang sama.')],
+  [simpan, lepas], function () {
+    const nomor = polosNomor(hp.nilai());
+    if (!nomor) return salahIsi('Nomor HP belum benar. Contoh: 0812 3456 7890.');
+    if (a && !confirm('Simpan? HP operator yang sekarang akan keluar.')) return;
+    kirimkan(simpan, nomor, 'Nomor tersimpan. PIN baru muncul saat operator masuk.');
+  });
+}
+
+function kecLink(ke) {
+  const u = kini(), a = kec.data.akses[u.id];
+  if (!ke.pesan) {
+    const buatLink = tombol('Siapkan pesan', 'utama');
+    pasang([buat('h2', '', 'Kirim link pengisian'), kartu(namaUnit(u), a ? tulisNomor(a.hp) : 'Belum ada nomor HP'),
+      buat('p', '', 'Dengan link ini, operator langsung bisa mengisi data tanpa mendaftar.'),
+      buat('p', 'bantuan', 'Siapa pun yang memegang link bisa mengubah data unit ini. Kirim hanya ke operatornya.')], [buatLink], function () {
+      aksi(buatLink, function () {
+        return kirimLalu('linkUnit', [u.id]).then(function (teks) { gambar(Object.assign({}, ke, { pesan: teks })); });
+      });
+    });
+    return;
+  }
+  const kotak = buat('textarea', 'tinggi');
+  kotak.value = ke.pesan;
+  kotak.readOnly = true;
+  kotak.setAttribute('aria-label', 'Pesan WhatsApp');
+  const salin = tombol('Salin pesan', '', function () {
+    navigator.clipboard.writeText(ke.pesan).then(function () { pesan('Pesan tersalin.'); }, function () {
+      kotak.select();
+      pesan('Tekan lama pada tulisan, lalu pilih Salin.');
+    });
+  });
+  pasang([buat('h2', '', 'Pesan siap dikirim'), kotak], [tautan('Buka WhatsApp', 'utama', alamatWa(a && a.hp, ke.pesan)), salin]);
+}
+
+function kecPeriksa() {
+  const cek = perluDiperiksa(), isi = [buat('h2', '', 'Perlu diperiksa')];
+  const bagian = function (judul, bantu, daftarnya, buatIsi) {
+    if (!daftarnya.length) return;
+    isi.push(buat('p', 'subjudul', judul), buat('p', 'bantuan', bantu), gabung(buat('ul'), daftarnya.map(function (x) {
+      return gabung(buat('li', 'lipat'), buatIsi(x));
+    })));
+  };
+  const ket = function (idTpa, teks, tambahan) {
+    const u = unitKec(idTpa);
+    return gabung(buat('div'), [buat('p', '', teks), buat('p', 'ket', namaUnit(u) + (u.kampung ? ', ' + u.kampung : '')), tambahan && buat('p', 'ket', tambahan)]);
+  };
+  /** Mengirim keputusan, lalu memperbarui daftar di HP. */
+  const putus = function (fungsi, x, kunci, putusan, teks, kelas, tanya) {
+    const b = tombol(teks, kelas, function () {
+      if (tanya && !confirm(tanya)) return;
+      aksi(b, function () {
+        return kirimLalu(fungsi, [x.idTpa, x[kunci], putusan]).then(function () {
+          if (putusan === 'DITERUSKAN') x.diteruskan = true;
+          else ['usulan', 'koreksi'].forEach(function (k) { kec.data[k] = kec.data[k].filter(function (y) { return y !== x; }); });
+          gambar(posisi);
+          pesan(putusan === 'DITERUSKAN' ? 'Sudah diteruskan ke admin kabupaten.' : 'Sudah disimpan.');
+        });
+      });
+    }, x.nama || '');
+    return b;
+  };
+  bagian('Pendaftar baru', 'Pastikan nomor ini memang milik operator unitnya.', cek.pendaftar, function (u) {
+    const ya = tombol('Benar', 'utama', function () { benarkan(ya, u.id); }, namaUnit(u));
+    return [ket(u.id, tulisNomor(kec.data.akses[u.id].hp)), ya, tombol('Buka', '', function () { bukaUnit(u.id); }, namaUnit(u))];
+  });
+  bagian('Usulan penambahan ustadz/ah', 'Jumlah ustadz/ah diputuskan admin kabupaten.', cek.usulan, function (x) {
+    return [ket(x.idTpa, x.nama, (x.jk === 'PA' ? 'Laki-laki' : 'Perempuan') + ' · ' + tanggal(x.waktu)),
+      putus('putuskanUsulan', x, 'id', 'DITERUSKAN', 'Teruskan', 'utama'),
+      putus('putuskanUsulan', x, 'id', 'DITOLAK', 'Tolak', 'bahaya', 'Tolak usulan ' + x.nama + '?')];
+  });
+  bagian('Laporan kesalahan', 'Teruskan bila perlu diubah admin kabupaten. Tekan Selesai bila sudah beres.', cek.koreksi, function (x) {
+    const s = SALAH.find(function (y) { return y[0] === x.jenis; });
+    return [ket(x.idTpa, s ? s[1] : x.jenis, [x.keterangan, tanggal(x.waktu)].filter(Boolean).join(' · ')),
+      putus('putuskanKoreksi', x, 'jenis', 'DITERUSKAN', 'Teruskan', 'utama'),
+      putus('putuskanKoreksi', x, 'jenis', 'SELESAI', 'Selesai', '', 'Tandai laporan ini sudah selesai?')];
+  });
+  if (isi.length === 1) isi.push(buat('p', 'bantuan', 'Alhamdulillah, tidak ada yang menunggu.'));
+  const terus = kec.data.usulan.concat(kec.data.koreksi).filter(function (x) { return x.diteruskan; }).length;
+  if (terus) isi.push(buat('p', 'bantuan', terus + ' lainnya sedang menunggu admin kabupaten.'));
+  pasang(isi, []);
+}
+
+const PERUBAHAN = { 'DIGANTI': 'Orangnya berganti', 'DIBETULKAN': 'Tulisan dibetulkan', 'BERHENTI': 'Sudah tidak mengajar', 'MENGAJAR LAGI': 'Mengajar lagi' };
+function daftarRiwayat(riwayat, denganUnit) {
+  const orang = function (nama, jk) { return nama + (jk ? ' (' + (jk === 'PA' ? 'laki-laki' : 'perempuan') + ')' : ''); };
+  return gabung(buat('ul'), riwayat.map(function (r) {
+    const berganti = r.perubahan === 'DIGANTI' || r.perubahan === 'DIBETULKAN';
+    return gabung(buat('li'), [gabung(buat('div'), [
+      buat('p', 'ket', PERUBAHAN[r.perubahan] || r.perubahan),
+      berganti && gabung(buat('p', 'sebelum', 'Sebelumnya: '), [buat('span', '', orang(r.lama, r.jkLama))]),
+      buat('p', '', berganti ? 'Sekarang: ' + orang(r.kini, r.jkKini) : r.lama),
+      buat('p', 'ket', [denganUnit && namaUnit(unitKec(r.idTpa)), tanggal(r.waktu), 'oleh ' + r.oleh].filter(Boolean).join(' · ')),
+    ])]);
+  }));
+}
+function kecRiwayat() {
+  const d = kec.data.riwayat;
+  pasang([buat('h2', '', 'Riwayat ustadz/ah'), d.length ? daftarRiwayat(d, true) : buat('p', 'bantuan', 'Belum ada perubahan ustadz/ah di kecamatan ini.')], []);
+}
+
+function mulaiKecamatan() {
+  if (!kec.perangkat) return tanyaKode();
+  const lama = uraikan(simpananDataKec.ambil());
+  if (lama && lama.kunci === kec.kunci && lama.data) {
+    tertunda = lama.antre || {};
+    kec.data = lama.data;
+    pergi(awal(), true);
+  }
+  const cap = perubahan;
+  siap = masukUlang().then(function (d) {
+    token = d.token;
+    terimaKec(d.data, cap);
+  }).catch(function (g) {
+    if (aksesHilang(g)) return;
+    kec.data ? pesan('Sinyal terganggu. Data yang tampil adalah data terakhir.', true) : gagalMuat(g);
+  });
+  siap.then(function () { if (token && Object.keys(tertunda).length) kirimLatar(); });
+}
+/** Kode hanya diminta sekali di setiap HP. */
+function tanyaKode() {
+  const nama = (/^KEC-([A-Za-z]+)-/.exec(kec.kunci) || ['', ''])[1].replace(/([a-z])([A-Z])/g, '$1 $2');
+  const kode = isianTeks('Kode 6 angka', '', 6), ya = tombol('Masuk', 'utama');
+  kode.className = 'pin';
+  kode.querySelector('input').inputMode = 'numeric';
+  posisi = { layar: 'masuk' };
+  el('bar-judul').textContent = '';
+  pasang([ikon('kunci'), buat('h2', '', 'Masukkan kode'), kartu('Kecamatan ' + nama, 'Admin kecamatan'), kode,
+    buat('p', 'bantuan', 'Kode diberikan admin kabupaten, dan hanya diminta sekali di HP ini.')], [ya], function () {
+    if (!/^\d{6}$/.test(kode.nilai())) return salahIsi('Kode terdiri dari 6 angka.');
+    aksi(ya, function () {
+      return panggil('masukKecamatan', [kec.kunci, kode.nilai()], true).then(function (d) {
+        token = d.token;
+        kec.perangkat = d.perangkat;
+        simpananKec.pasang(JSON.stringify({ kunci: kec.kunci, perangkat: kec.perangkat }));
+        terimaKec(d.data, perubahan);
+      });
+    });
+  });
+  tampil('layar-isi');
+}
+/** Data baru hanya dipasang bila tidak ada perubahan yang belum terkirim dan tidak sedang mengisi. */
+function terimaKec(d, cap) {
+  if (!kec) return;
+  if (!kec.data) {
+    kec.data = d;
+    kec.segar = Date.now();
+    return pergi(awal(), true);
+  }
+  if (perubahan !== cap || mengirim || Object.keys(tertunda).length || !/^k-/.test(posisi.layar)) return;
+  const sama = JSON.stringify(kec.data) === JSON.stringify(d);
+  kec.data = d;
+  kec.segar = Date.now();
+  if (!sama && !sibuk && /^k-(awal|periksa|riwayat)$/.test(posisi.layar)) gambar(Object.assign({}, posisi, { y: window.scrollY }));
+}
+function segarkanKec() {
+  if (!token || kec.memuat || Date.now() - (kec.segar || 0) < 60000) return;
+  const k = kec;
+  let cap;
+  k.memuat = true;
+  kirim().then(function () { cap = perubahan; return panggil('dataKecamatan', [token], true); })
+    .then(function (d) { terimaKec(d, cap); }).catch(aksesHilang).then(function () { k.memuat = false; });
+}
+
 // ---------- Mulai ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 setTimeout(function () {
   if (!el('layar-memuat').hidden && !document.querySelector('.garis-muat').hidden) el('memuat-teks').textContent = 'Sinyal sedang lambat. Mohon tunggu…';
 }, 6000);
-if (kunciLink) mulaiDariLink(); else keMasuk();
+if (kec) mulaiKecamatan(); else if (kunciLink) mulaiDariLink(); else keMasuk();
 
 /** Tampilkan data terakhir dari HP dulu bila ada, lalu perbarui dari server di latar. */
 function mulaiDariLink() {

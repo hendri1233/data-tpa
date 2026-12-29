@@ -132,6 +132,18 @@ li button { width: auto; min-height: 50px; flex: none; padding: 6px 16px; border
 li.lipat { flex-wrap: wrap; }
 li.lipat > div { flex-basis: 100%; }
 li.lipat button { flex: 1; padding: 6px 10px; }
+li.penuh { padding: 0; }
+li.penuh .baris { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 16px; border: 0; border-radius: 0; background: none; color: inherit; font-size: 19px; text-align: left; }
+.baris span { flex: 1; min-width: 0; } .baris b { display: block; font-weight: 700; line-height: 1.35; }
+.baris small { display: block; color: var(--redup); font-size: 16px; font-weight: 500; } .baris small.kurang, .baris small.sebagian { color: var(--merah); } .baris small.selesai { color: var(--hijau); }
+.baris-ikon { flex: none; width: 30px; color: var(--hijau); } .panah { flex: none; width: 22px; color: #84938a; }
+.jalur { height: 8px; margin-top: 10px; border-radius: 4px; background: rgba(255, 255, 255, .2); overflow: hidden; } .capaian .jalur .isi { display: block; height: 100%; border-radius: 4px; background: var(--emas); }
+.kartu .capaian { margin-top: 10px; padding-top: 0; border: 0; } .kartu .capaian p { color: var(--redup); } .kartu .capaian i:not(.sudah) { background: var(--garis); }
+.tautan { display: grid; place-items: center; min-height: 62px; padding: 10px 18px; border: 1.5px solid #9fb0a3; border-radius: 16px; background: #fff; color: var(--hijau); font-weight: 700; text-align: center; text-decoration: none; }
+.tautan.utama { background: var(--hijau); color: #fff; }
+.renggang > button, .renggang > .tautan { margin-bottom: 10px; }
+.tinggi { min-height: 330px; }
+.sebelum { color: var(--redup); font-weight: 500; } .sebelum span { text-decoration: line-through; }
 details { margin: 0 0 16px; } summary { min-height: 48px; padding: 8px 0; cursor: pointer; font-weight: 650; }
 
 #pesan { position: sticky; top: 66px; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: #e3f0e2; font-size: 17px; font-weight: 650; line-height: 1.4; }
